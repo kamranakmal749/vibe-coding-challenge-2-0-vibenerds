@@ -87,6 +87,13 @@ export async function GET(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    if (
+      auth.user.role === 'coach' &&
+      (player.coach?._id?.toString() || player.coach?.toString()) !== auth.user.id
+    ) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const enriched = await enrichPlayer(player);
     if (auth.user.role === 'scout' && !enriched.isReady) {
       return NextResponse.json(

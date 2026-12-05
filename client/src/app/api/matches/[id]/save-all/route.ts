@@ -111,25 +111,6 @@ export async function POST(
       }
     }
 
-    const minTeamSize = getStandardTeamSize(match.sport);
-    if (uniquePlayerIds.length > 0 && uniquePlayerIds.length < minTeamSize) {
-      return NextResponse.json(
-        {
-          error: `${match.sport} requires at least ${minTeamSize} selected players, but only ${uniquePlayerIds.length} were selected.`,
-        },
-        { status: 400 }
-      );
-    }
-
-    if (complete && uniquePlayerIds.length < minTeamSize) {
-      return NextResponse.json(
-        {
-          error: `${match.sport} requires at least ${minTeamSize} selected players to complete the match, but only ${uniquePlayerIds.length} were selected.`,
-        },
-        { status: 400 }
-      );
-    }
-
     match.selectedPlayers = uniquePlayerIds;
     if (session) match.sessionId = session._id;
 

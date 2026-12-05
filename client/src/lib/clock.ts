@@ -63,11 +63,10 @@ export function getMatchScheduledDateTime(match: any): Date {
 }
 
 /**
- * Scoring unlocks exactly 60 minutes after scheduled kickoff.
+ * Scoring is unlocked immediately (no 60-minute post-kickoff delay).
  */
 export function getMatchUnlockDateTime(match: any): Date {
-  const kickoff = getMatchScheduledDateTime(match);
-  return new Date(kickoff.getTime() + 60 * 60 * 1000);
+  return getMatchScheduledDateTime(match);
 }
 
 /**

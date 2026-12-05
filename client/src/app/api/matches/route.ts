@@ -179,7 +179,28 @@ export async function GET(req: Request) {
         );
       });
 
-      return NextResponse.json(matches);
+      const playerResult = matches.map((m: any) => {
+        const entry = (m.entries || []).find(
+          (e: any) => (e.player?._id || e.player)?.toString() === playerId.toString()
+        );
+        return {
+          _id: m._id,
+          id: m._id.toString(),
+          title: m.title,
+          sport: m.sport,
+          date: m.date,
+          time: m.time,
+          opponent: m.opponent,
+          venue: m.venue,
+          status: m.status,
+          myParticipation: {
+            played: true,
+            score: entry?.score ?? null,
+          },
+        };
+      });
+
+      return NextResponse.json(playerResult);
     }
 
     return NextResponse.json([]);
@@ -248,15 +269,6 @@ export async function POST(req: Request) {
       const presentPlayers = (session.attendance || []).filter(
         (a: any) => a.player && a.status === 'present'
       );
-      const totalEligible = presentPlayers.length;
-      if (totalEligible < minTeamSize) {
-        return NextResponse.json(
-          {
-            error: `${trimmedSport} requires at least ${minTeamSize} eligible players, but only ${totalEligible} are available.`,
-          },
-          { status: 400 }
-        );
-      }
 
       const rawProvidedIds = Array.isArray(selectedPlayerIds)
         ? selectedPlayerIds
@@ -283,14 +295,6 @@ export async function POST(req: Request) {
           );
         }
 
-        if (uniqueIds.length < minTeamSize) {
-          return NextResponse.json(
-            {
-              error: `${trimmedSport} requires at least ${minTeamSize} selected players, but only ${uniqueIds.length} were selected.`,
-            },
-            { status: 400 }
-          );
-        }
         finalSelected = uniqueIds;
       } else {
         finalSelected = presentPlayers.map((a: any) =>
@@ -298,37 +302,15 @@ export async function POST(req: Request) {
         );
       }
     } else {
-      const totalRosterPlayers = await Player.countDocuments({
-        coach: coachId,
-        sport: sportRegex(trimmedSport),
-      });
-      if (totalRosterPlayers < minTeamSize) {
-        return NextResponse.json(
-          {
-            error: `${trimmedSport} requires at least ${minTeamSize} players, but only ${totalRosterPlayers} are registered in your academy roster.`,
-          },
-          { status: 400 }
-        );
-      }
-
       const rawProvidedIds = Array.isArray(selectedPlayerIds)
         ? selectedPlayerIds
         : Array.isArray(selectedPlayers)
         ? selectedPlayers
         : null;
       if (rawProvidedIds !== null) {
-        const uniqueIds = [
+        finalSelected = [
           ...new Set(rawProvidedIds.map((id: any) => (id?._id || id).toString())),
         ];
-        if (uniqueIds.length < minTeamSize) {
-          return NextResponse.json(
-            {
-              error: `${trimmedSport} requires at least ${minTeamSize} selected players, but only ${uniqueIds.length} were selected.`,
-            },
-            { status: 400 }
-          );
-        }
-        finalSelected = uniqueIds;
       } else {
         finalSelected = [];
       }

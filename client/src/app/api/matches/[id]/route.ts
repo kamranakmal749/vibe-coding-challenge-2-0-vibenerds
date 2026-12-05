@@ -61,6 +61,43 @@ export async function GET(
       return livePlayerIds.has(pid);
     });
 
+    if (auth.user.role === 'player') {
+      const pidStr = String(auth.user.playerId || '');
+      const myPart = liveParticipations.find(
+        (p: any) => (p.player?._id || p.player)?.toString() === pidStr
+      );
+      const myEntry = (match.entries || []).find(
+        (e: any) => (e.player?._id || e.player)?.toString() === pidStr
+      );
+      if (!myPart && !myEntry) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      return NextResponse.json({
+        _id: match._id,
+        id: match._id.toString(),
+        title: match.title,
+        sport: match.sport,
+        date: match.date,
+        time: match.time,
+        opponent: match.opponent,
+        venue: match.venue,
+        status: match.status,
+        myParticipation: myPart
+          ? {
+              played: myPart.played,
+              score: myPart.score,
+              remarks: myPart.remarks || '',
+              attendanceConflict: Boolean(myPart.attendanceConflict),
+            }
+          : {
+              played: myEntry?.result === 'played',
+              score: myEntry?.score ?? null,
+              remarks: '',
+              attendanceConflict: false,
+            },
+      });
+    }
+
     let totalPlayed = liveParticipations.filter(
       (p: any) => p.played === true && !p.attendanceConflict
     ).length;

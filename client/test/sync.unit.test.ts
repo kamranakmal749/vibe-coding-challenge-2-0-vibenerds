@@ -2,10 +2,13 @@ require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 // client/test/sync.unit.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'fs';
 import path from 'path';
-import dotenv from 'dotenv';
 
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+const envPath = path.resolve(__dirname, '../../.env');
+if (fs.existsSync(envPath) && typeof (process as any).loadEnvFile === 'function') {
+  (process as any).loadEnvFile(envPath);
+}
 
 const parityUri = (process.env.MONGODB_URI || '').replace('/academy_dev', '/academy_parity');
 process.env.MONGODB_URI = parityUri;

@@ -326,10 +326,11 @@ window.addEventListener('beforeunload', (e) => {
 async function switchPage(targetId) {
     // Accidental navigation guard: Prevent leaving attendance-taking screen with unsaved changes
     if (currentActivePageId === 'coach-session-roster' && targetId !== 'coach-session-roster' && activeRosterSession && !activeRosterSession.saved && !activeRosterSession.locked && !isNavigatingAfterSave) {
-        const confirmLeave = window.confirm('You have unsaved attendance changes. Are you sure you want to leave without saving?');
-        if (!confirmLeave) {
-            return;
-        }
+        openModal('Unsaved Attendance Changes', '<p class="text-sm text-slate-600 dark:text-slate-300">You have unsaved attendance changes. Are you sure you want to leave without saving?</p>', [
+            { label: 'Stay', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', action: 'closeModal()' },
+            { label: 'Leave Without Saving', class: 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold', action: `closeModal(); hasUnsavedRosterChanges = false; isNavigatingAfterSave = true; switchPage('${targetId}');` }
+        ]);
+        return;
     }
 
     // Increment transition sequence token to cancel in-flight stale operations
@@ -4252,9 +4253,11 @@ function backFromRosterView() {
         const msg = isRosterEditMode
             ? 'You have unsaved attendance changes. Discard changes and go back?'
             : 'Attendance is not saved yet. Are you sure you want to go back to Sessions?';
-        if (!window.confirm(msg)) {
-            return;
-        }
+        openModal('Discard Unsaved Changes', `<p class="text-sm text-slate-600 dark:text-slate-300">${msg}</p>`, [
+            { label: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', action: 'closeModal()' },
+            { label: 'Discard & Go Back', class: 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold', action: 'closeModal(); hasUnsavedRosterChanges = false; backFromRosterView();' }
+        ]);
+        return;
     }
     hasUnsavedRosterChanges = false;
 
@@ -4558,23 +4561,10 @@ function renderSessionDetailsView(session) {
             : `Draft roster: ${totalCount} athlete${totalCount === 1 ? '' : 's'}. Attendance has not been taken yet.`;
     }
 
-    // Handle locked status: Draft sessions without attendance cannot be locked/unlocked
+    // Saved/locked sessions are immutable and cannot be unlocked
     const toggleLockBtn = document.getElementById('details-toggle-lock-btn');
     if (toggleLockBtn) {
-        if (!isSaved) {
-            toggleLockBtn.classList.add('hidden');
-        } else {
-            toggleLockBtn.classList.remove('hidden');
-            if (session.locked) {
-                toggleLockBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer';
-                toggleLockBtn.innerHTML = '<i data-lucide="unlock" class="w-4 h-4"></i> <span>Unlock Session</span>';
-                toggleLockBtn.title = 'Session is Locked. Click to unlock attendance.';
-            } else {
-                toggleLockBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer';
-                toggleLockBtn.innerHTML = '<i data-lucide="lock" class="w-4 h-4 text-slate-500"></i> <span>Lock Session</span>';
-                toggleLockBtn.title = 'Session is Unlocked. Click to lock attendance.';
-            }
-        }
+        toggleLockBtn.classList.add('hidden');
     }
 
     if (lockedBadge) {
@@ -4996,10 +4986,14 @@ async function toggleSessionLock(sessionId) {
     const toggleLockBtn = document.getElementById('details-toggle-lock-btn');
     const lockedBadge = document.getElementById('details-locked-badge');
 
-    // Determine current locked state from active session or cached session
     const currentSession = (activeDetailsSession && activeDetailsSession._id === sessionId)
         ? activeDetailsSession
         : cachedSessions.find(s => s._id === sessionId);
+
+    if (currentSession?.saved || currentSession?.locked) {
+        showToast('Saved sessions are immutable and cannot be unlocked.', 'error');
+        return;
+    }
 
     const willBeLocked = !currentSession?.locked;
 

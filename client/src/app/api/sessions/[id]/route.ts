@@ -51,6 +51,17 @@ export async function GET(
     }
 
     await session.populate('attendance.player', 'name age sport defaultParticipation');
+
+    if (auth.user.role === 'player') {
+      const pidStr = String(auth.user.playerId || '');
+      const obj = session.toObject ? session.toObject() : { ...session };
+      obj.attendance = (obj.attendance || []).filter(
+        (a: any) => String(a.player?._id || a.player) === pidStr
+      );
+      delete obj.initialRosterPlayerIds;
+      return NextResponse.json(obj);
+    }
+
     return NextResponse.json(session);
   } catch (err: any) {
     console.error('GET /api/sessions/:id error:', err);

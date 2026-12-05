@@ -73,20 +73,16 @@ Developed with Next.js 15 App Router, React 19, TypeScript, and MongoDB Atlas, M
 
 ---
 
-## 🔑 Evaluation Access & Test Credentials
+## 🔑 Access & Roles
 
-The live deployment at **[https://maidandesk.vercel.app](https://maidandesk.vercel.app)** is pre-seeded with a comprehensive test dataset in `academy_final`. The login screen at `/` features **one-click credential buttons** for each role:
+The live deployment at **[https://maidandesk.vercel.app](https://maidandesk.vercel.app)** starts with a clean player database. Administrators can provision staff accounts and register athletes through the portal.
 
-| Segment Tab | Role | Username | Password | Target Portal / Assigned Profile | Core Permissions & Focus |
-|:---:|:---:|:---:|:---:|:---|:---|
-| **Admin** | Academy Administrator | `admin` | `admin123` | Governance Workspace (`/app`) | Staff provisioning, password resets, roster management, CSV exports, audit trail |
-| **Coach** | Senior Academy Coach | `coach` | `coach123` | Coach Workspace (`/app`) | Training sessions, attendance locking, match creation, squad eligibility, match scoring |
-| **Scout** | Talent Evaluator | `scout` | `scout123` | Scout Radar (`/app/scout`) | Talent discovery radar, multi-sport filters, trial qualification dossier, PDF export |
-| **Player** | Athlete (Ready) | `md260001` | `player123` | Player Portal (`/app`) | Kamran Akmal (Football) — **TRIAL READY** (100% attendance, 2 matches played) |
-| **Player** | Athlete (Developing) | `md260003` | `player123` | Player Portal (`/app`) | Aadil Azhar (Football) — **NOT READY** (50% attendance, 1 match played) |
-
-> [!NOTE]
-> Evaluators never need to run database seeds. All collections are persistent, operational, and immediately accessible.
+| Segment Tab | Role | Target Portal | Core Permissions & Focus |
+|:---:|:---:|:---|:---|
+| **Admin** | Academy Administrator | Governance Workspace (`/app`) | Staff provisioning, password resets, roster management, CSV exports, audit trail |
+| **Coach** | Senior Academy Coach | Coach Workspace (`/app`) | Training sessions, attendance locking, match creation, squad eligibility, match scoring, Trial Squads |
+| **Scout** | Talent Evaluator | Scout Radar (`/app/scout`) | Talent discovery radar, multi-sport filters, trial qualification dossier, PDF export, Trial Squads |
+| **Player** | Athlete | Player Portal (`/app`) | Personal attendance, match history, readiness status, and Trial Squad results |
 
 ---
 
