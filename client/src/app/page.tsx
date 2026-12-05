@@ -9,52 +9,37 @@ interface RoleConfig {
   label: string;
   title: string;
   subtitle: string;
-  usernameLabel: string;
   usernamePlaceholder: string;
-  testUser: string;
-  testPass: string;
 }
 
 const ROLES: RoleConfig[] = [
   {
     id: 'admin',
     label: 'Admin',
-    title: 'Admin Sign In',
-    subtitle: 'Full control and setup',
-    usernameLabel: 'Username or Email',
+    title: 'Admin sign in',
+    subtitle: 'Manage academy staff, athletes, and operations.',
     usernamePlaceholder: 'e.g. admin',
-    testUser: '',
-    testPass: '',
   },
   {
     id: 'coach',
     label: 'Coach',
-    title: 'Coach Sign In',
-    subtitle: 'Sessions and matches',
-    usernameLabel: 'Username or Email',
+    title: 'Coach sign in',
+    subtitle: 'Access training sessions, rosters, and match sheets.',
     usernamePlaceholder: 'e.g. coach',
-    testUser: '',
-    testPass: '',
   },
   {
     id: 'scout',
     label: 'Scout',
-    title: 'Scout Sign In',
-    subtitle: 'Athlete scouting',
-    usernameLabel: 'Username or Email',
+    title: 'Scout sign in',
+    subtitle: 'Review trial-ready athletes and selection squads.',
     usernamePlaceholder: 'e.g. scout',
-    testUser: '',
-    testPass: '',
   },
   {
     id: 'player',
     label: 'Player',
-    title: 'Player Sign In',
-    subtitle: 'Athlete portal',
-    usernameLabel: 'Student ID or Email',
-    usernamePlaceholder: 'e.g. player ID or email',
-    testUser: '',
-    testPass: '',
+    title: 'Player sign in',
+    subtitle: 'View your attendance, match scores, and trial status.',
+    usernamePlaceholder: 'e.g. md260001',
   },
 ];
 
@@ -62,6 +47,8 @@ export default function LoginPage() {
   const [selectedRole, setSelectedRole] = useState<RoleType>('coach');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -69,8 +56,14 @@ export default function LoginPage() {
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // If already authenticated, redirect to /app (or /app/scout for scout) immediately without hydration mismatch
   useEffect(() => {
+    try {
+      const stored = localStorage.getItem('theme');
+      const initial = stored === 'light' ? 'light' : 'dark';
+      setTheme(initial);
+      document.documentElement.classList.toggle('dark', initial === 'dark');
+    } catch (_) {}
+
     try {
       const token = localStorage.getItem('token');
       const user = localStorage.getItem('user');
@@ -89,6 +82,15 @@ export default function LoginPage() {
     setIsCheckingAuth(false);
   }, []);
 
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    try {
+      localStorage.setItem('theme', next);
+    } catch (_) {}
+  }
+
   const currentRoleConfig = ROLES.find((r) => r.id === selectedRole) || ROLES[1];
 
   function handleTabKeyDown(e: React.KeyboardEvent, index: number) {
@@ -105,141 +107,166 @@ export default function LoginPage() {
     } else if (e.key === 'End') {
       e.preventDefault();
       nextIndex = ROLES.length - 1;
+    } else {
+      return;
     }
 
-    if (nextIndex !== index) {
-      const nextRole = ROLES[nextIndex].id;
-      setSelectedRole(nextRole);
-      setError(null);
-      tabRefs.current[nextIndex]?.focus();
-    }
+    const nextRole = ROLES[nextIndex];
+    handleRoleSelect(nextRole.id);
+    tabRefs.current[nextIndex]?.focus();
   }
 
-  function handleRoleSelect(role: RoleType) {
-    setSelectedRole(role);
-    setError(null);
-  }
-
-  function fillTestCredentials() {
-    setUsername(currentRoleConfig.testUser);
-    setPassword(currentRoleConfig.testPass);
+  function handleRoleSelect(roleId: RoleType) {
+    setSelectedRole(roleId);
     setError(null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!username.trim() || !password) {
+    if (loading || isRedirecting) return;
+
+    const trimmedUser = username.trim();
+    if (!trimmedUser || !password) {
       setError('Please enter both username and password.');
       return;
     }
 
-    setError(null);
     setLoading(true);
+    setError(null);
 
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: username.trim(),
+          username: trimmedUser,
           password,
+          expectedRole: selectedRole,
         }),
       });
 
-      const data = await res.json().catch(() => null);
+      const data = await res.json();
 
       if (!res.ok) {
-        throw new Error((data && data.error) || 'Invalid credentials');
-      }
-
-      // Role check: do NOT store session if role does not match selected tab
-      if (data.user?.role !== selectedRole) {
-        try {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-        } catch (_) {}
-        setError('These credentials belong to a different role. Please choose the correct role tab.');
+        setError(data.error || 'Invalid credentials');
+        setLoading(false);
         return;
       }
 
-      // Store in localStorage using the EXACT keys and format expected by script.js
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      try {
+      if (data.token && data.user) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
         sessionStorage.removeItem('maidan_auth_redirected');
-      } catch (_) {}
+      }
 
-      // Keep button in loading state ("Signing you in...") and redirect cleanly
       setIsRedirecting(true);
-
-      const targetPath = data.user?.role === 'scout' ? '/app/scout' : '/app';
-      window.location.replace(targetPath);
-      return;
-    } catch (err: any) {
-      setError(err.message || 'Login failed. Please check credentials.');
+      if (data.user?.role === 'scout') {
+        window.location.replace('/app/scout');
+      } else {
+        window.location.replace('/app');
+      }
+    } catch (_) {
+      setError('Cannot connect to server. Please try again.');
       setLoading(false);
     }
   }
 
-  if (isCheckingAuth) {
+  if (isCheckingAuth || isRedirecting) {
     return (
-      <div className="login-loading-screen">
-        <span className="login-spinner">⏳</span>
-        <span>Loading session...</span>
+      <div className="split-portal" style={{ placeItems: 'center', display: 'grid' }}>
+        <img src="/logo.png" alt="Maidan Desk" style={{ width: 44, height: 44, objectFit: 'contain' }} />
       </div>
     );
   }
 
   return (
-    <div className="login-page">
-      {/* Ambient gradient glow in background */}
-      <div className="login-bg-glow-container">
-        <div className="login-bg-glow-top" />
-        <div className="login-bg-glow-bottom" />
-      </div>
-
-      {/* Top Header */}
-      <header className="login-header">
-        <div className="login-brand">
+    <div className="split-portal">
+      {/* Left Showcase Panel */}
+      <aside className="showcase-col" aria-label="Maidan Desk Academy Showcase">
+        <div className="showcase-frame">
           <img
-            src="/logo.png"
-            alt="Maidan Desk logo"
-            width={56}
-            height={56}
-            className="login-logo object-contain"
+            src="/stadium-dusk.jpg"
+            alt=""
+            className="showcase-img showcase-img-dusk"
           />
-          <div className="login-brand-text">
-            <span className="login-brand-title">
-              Maidan <span className="login-brand-accent">Desk</span>
-            </span>
-            <span className="login-brand-subtitle">
-              Dumka Sports OS
-            </span>
+          <img
+            src="/stadium-morning.jpg"
+            alt=""
+            className="showcase-img showcase-img-morning"
+          />
+          <div className="showcase-scrim" aria-hidden="true" />
+
+          <div className="showcase-brand">
+            <img src="/logo.png" alt="Maidan Desk" className="showcase-logo" />
+            <span className="showcase-brand-name">Maidan Desk</span>
+          </div>
+
+          <div className="showcase-bottom">
+            <h1 className="showcase-headline">
+              Built for the academy.
+              <br />
+              Ready for match day.
+            </h1>
+
+            <div className="telemetry-strip">
+              <div className="telemetry-overline">TODAY &bull; U-19 MORNING NETS</div>
+              <div className="telemetry-grid">
+                <div className="telemetry-cell">
+                  <div className="telemetry-val">24</div>
+                  <div className="telemetry-lbl">Players</div>
+                </div>
+                <div className="telemetry-cell">
+                  <div className="telemetry-val">134.2</div>
+                  <div className="telemetry-lbl">Avg SR</div>
+                </div>
+                <div className="telemetry-cell">
+                  <div className="telemetry-val">6</div>
+                  <div className="telemetry-lbl">Shortlisted</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div>
-          <span className="login-header-status">
-            <span className="login-pulse-dot" />
-            Next.js Production
-          </span>
-        </div>
-      </header>
+      </aside>
 
-      {/* Main Login Hero */}
-      <main className="login-main">
-        <div className="login-card">
-          {/* Role Selector Tabs at Top of Card */}
-          <div
-            role="tablist"
-            aria-label="Select role"
-            className="login-role-tabs"
+      {/* Right Auth Canvas */}
+      <main className="auth-col">
+        <div className="auth-topbar">
+          <div className="mobile-brand">
+            <img src="/logo.png" alt="Maidan Desk" style={{ height: 30, width: 'auto', objectFit: 'contain' }} />
+            <span className="mobile-brand-name">Maidan Desk</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="theme-toggle-pill"
           >
+            <span className={`theme-toggle-icon${theme === 'light' ? ' active' : ''}`}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            </span>
+            <span className={`theme-toggle-icon${theme === 'dark' ? ' active' : ''}`}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <div className="auth-center">
+          <div role="tablist" aria-label="Select portal role" className="role-segmented">
             {ROLES.map((role, idx) => {
               const isSelected = selectedRole === role.id;
               return (
                 <button
                   key={role.id}
-                  ref={(el) => { tabRefs.current[idx] = el; }}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   id={`tab-${role.id}`}
                   role="tab"
                   type="button"
@@ -249,7 +276,7 @@ export default function LoginPage() {
                   disabled={loading || isRedirecting}
                   onClick={() => handleRoleSelect(role.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`login-role-tab${isSelected ? ' active' : ''}`}
+                  className={`role-tab-btn${isSelected ? ' active' : ''}`}
                 >
                   {role.label}
                 </button>
@@ -262,111 +289,85 @@ export default function LoginPage() {
             role="tabpanel"
             aria-labelledby={`tab-${currentRoleConfig.id}`}
           >
-            <div className="login-card-header">
-              <h1 className="login-title">
-                {currentRoleConfig.title}
-              </h1>
-              <p className="login-subtitle">
-                {currentRoleConfig.subtitle}
-              </p>
-            </div>
+            <h2 className="auth-heading">{currentRoleConfig.title}</h2>
+            <p className="auth-subtitle">{currentRoleConfig.subtitle}</p>
 
-            {/* Error Banner */}
-            {error && (
-              <div className="login-error-banner" role="alert">
-                <span className="login-error-icon">✕</span>
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Login Form */}
-            <form onSubmit={handleSubmit} className="login-form">
-              <div className="login-field">
-                <label
-                  htmlFor="login-username"
-                  className="login-label"
-                >
-                  {currentRoleConfig.usernameLabel}
+            <form onSubmit={handleSubmit} className="auth-form" noValidate>
+              <div className="auth-field">
+                <label htmlFor="login-username" className="auth-label">
+                  Username or email
                 </label>
                 <input
                   id="login-username"
                   type="text"
+                  autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder={currentRoleConfig.usernamePlaceholder}
-                  className="login-input"
-                  autoComplete="username"
                   disabled={loading || isRedirecting}
+                  className="auth-input"
                   required
                 />
               </div>
 
-              <div className="login-field">
-                <label
-                  htmlFor="login-password"
-                  className="login-label"
-                >
+              <div className="auth-field">
+                <label htmlFor="login-password" className="auth-label">
                   Password
                 </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="login-input"
-                  autoComplete="current-password"
-                  disabled={loading || isRedirecting}
-                  required
-                />
+                <div className="auth-input-wrap">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    disabled={loading || isRedirecting}
+                    className="auth-input has-toggle"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="auth-eye-btn"
+                  >
+                    {showPassword ? (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    ) : (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
               </div>
+
+              {error && (
+                <div className="auth-error" role="alert">
+                  {error}
+                </div>
+              )}
 
               <button
                 type="submit"
                 disabled={loading || isRedirecting}
-                className="login-submit-btn"
+                className="auth-submit"
               >
-                {isRedirecting ? (
-                  <>
-                    <span className="login-spinner">⏳</span>
-                    <span>Signing you in...</span>
-                  </>
-                ) : loading ? (
-                  <>
-                    <span className="login-spinner">⏳</span>
-                    <span>Authenticating...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Sign In</span>
-                    <span aria-hidden="true">→</span>
-                  </>
-                )}
+                {loading ? 'Signing in...' : 'Sign in \u2192'}
               </button>
             </form>
-
-            {/* Fill Test Credentials Link */}
-            {currentRoleConfig.testUser && (
-              <div className="login-test-creds-container">
-                <button
-                  type="button"
-                  disabled={loading || isRedirecting}
-                  onClick={fillTestCredentials}
-                  className="login-test-creds-btn"
-                >
-                  Fill test credentials ({currentRoleConfig.testUser} / {currentRoleConfig.testPass})
-                </button>
-              </div>
-            )}
           </div>
         </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="login-footer">
-        <div>Maidan Desk &bull; Sports Academy Operations, Trial Readiness &amp; Scouting</div>
-        <div className="login-footer-hint">4 Role Portals: Admin &bull; Coach &bull; Scout &bull; Player &mdash; Evaluation accounts in <code>docs/JUDGE_CREDENTIALS.md</code></div>
-      </footer>
+        <footer className="auth-footer">
+          Maidan Desk &bull; Dumka Sports Academy
+        </footer>
+      </main>
     </div>
   );
 }
