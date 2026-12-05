@@ -364,7 +364,8 @@ export default function LoginPage() {
 
       {/* Footer */}
       <footer className="login-footer">
-        Maidan Desk &bull; Dumka Sports Academy Management Platform
+        <div>Maidan Desk &bull; Sports Academy Operations, Trial Readiness &amp; Scouting</div>
+        <div className="login-footer-hint">4 Role Portals: Admin &bull; Coach &bull; Scout &bull; Player &mdash; Evaluation accounts in <code>docs/JUDGE_CREDENTIALS.md</code></div>
       </footer>
     </div>
   );

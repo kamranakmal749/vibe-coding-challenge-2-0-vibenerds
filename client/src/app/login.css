@@ -5,14 +5,20 @@
   box-sizing: border-box;
 }
 
+:root {
+  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
 html, body {
   margin: 0;
   padding: 0;
   width: 100%;
   min-height: 100%;
-  background-color: #020617;
+  background-color: #0B111E;
   color: #f8fafc;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -25,7 +31,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background-color: #020617;
+  background-color: #0B111E;
   color: #f8fafc;
   overflow-x: hidden;
 }
@@ -444,4 +450,23 @@ html, body {
   .login-test-creds-btn {
     font-size: 0.72rem;
   }
+}
+
+.login-brand-title,
+.login-card-title {
+  font-family: var(--font-display);
+}
+
+.login-footer-hint {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.login-footer-hint code {
+  font-family: var(--font-mono);
+  color: #00E6A6;
+  background: rgba(0, 230, 166, 0.08);
+  padding: 2px 6px;
+  border-radius: 6px;
 }

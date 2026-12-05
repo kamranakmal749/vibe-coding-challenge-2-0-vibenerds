@@ -386,3 +386,11 @@ main {
         scroll-behavior: auto !important;
     }
 }
+
+h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+}
+
+.font-mono, code {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
