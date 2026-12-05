@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import { authenticateRequest } from '@/lib/auth';
-import { enrichPlayer } from '@/lib/statsService';
+import { enrichPlayersBatch } from '@/lib/statsService';
 
 const Player = require('@/lib/models/Player');
 
@@ -16,8 +16,8 @@ export async function GET(req: Request) {
 
     await connectToDatabase();
 
-    const allPlayers = await Player.find().populate('coach', 'name');
-    const enriched = await Promise.all(allPlayers.map(enrichPlayer));
+    const allPlayers = await Player.find().populate('coach', 'name').lean();
+    const enriched = await enrichPlayersBatch(allPlayers);
     const readyPlayers = enriched.filter((p: any) => p.isReady);
 
     return NextResponse.json(readyPlayers);

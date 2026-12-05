@@ -311,6 +311,7 @@ function toggleMobileSidebar(force) {
 
 let currentActivePageId = null;
 let navTransitionSequence = 0;
+const loadedPageData = new Set();
 let hasUnsavedRosterChanges = false;
 let isSavingRosterAttendance = false;
 let isNavigatingAfterSave = false;
@@ -366,27 +367,31 @@ async function switchPage(targetId) {
     const main = document.querySelector('main');
     if (main) main.scrollTop = 0;
 
-    // Trigger page-specific data refreshes asynchronously, guarding against stale overwrites
+    // Trigger page-specific data refreshes only on first visit (or after mutations), avoiding redundant reloads
+    const needsLoad = !loadedPageData.has(targetId);
     try {
         if (targetId === 'coach-overview') {
             startGreetingTimer();
-            await loadCoachStats();
+            if (needsLoad) await loadCoachStats();
         } else {
             stopGreetingTimer();
         }
-        if (targetId === 'admin-overview') await loadAdminOverview();
-        if (targetId === 'admin-players') await loadAdminPlayers();
-        if (targetId === 'admin-staff') await loadAdminStaff();
-        if (targetId === 'admin-audit') await loadAdminAudit();
-        if (targetId === 'coach-players') await loadCoachPlayers();
-        if (targetId === 'coach-sessions') await loadSessions();
-        if (targetId === 'coach-matches') await loadMatchData();
-        if (targetId === 'coach-trial-squad') await loadCoachTrialSquadPage();
-        if (targetId === 'scout') await loadScoutPlayers();
-        if (targetId === 'player-overview' || targetId === 'player-profile') await loadPlayerData();
-        if (targetId === 'player-attendance') await loadPlayerAttendancePage();
-        if (targetId === 'player-matches') await loadPlayerMatches();
-        if (targetId === 'player-trial-squad') await loadPlayerTrialSquads();
+        if (needsLoad) {
+            if (targetId === 'admin-overview') await loadAdminOverview();
+            if (targetId === 'admin-players') await loadAdminPlayers();
+            if (targetId === 'admin-staff') await loadAdminStaff();
+            if (targetId === 'admin-audit') await loadAdminAudit();
+            if (targetId === 'coach-players') await loadCoachPlayers();
+            if (targetId === 'coach-sessions') await loadSessions();
+            if (targetId === 'coach-matches') await loadMatchData();
+            if (targetId === 'coach-trial-squad') await loadCoachTrialSquadPage();
+            if (targetId === 'scout') await loadScoutPlayers();
+            if (targetId === 'player-overview' || targetId === 'player-profile') await loadPlayerData();
+            if (targetId === 'player-attendance') await loadPlayerAttendancePage();
+            if (targetId === 'player-matches') await loadPlayerMatches();
+            if (targetId === 'player-trial-squad') await loadPlayerTrialSquads();
+            loadedPageData.add(targetId);
+        }
     } catch (err) {
         console.warn(`[Navigation] Error loading data for ${targetId}:`, err);
     }
@@ -459,6 +464,9 @@ function isEventAlreadyProcessed(eventId) {
  * Never broadcasts sensitive personal data or auth tokens.
  */
 function broadcastSyncEvent(entity, action, extra = {}) {
+    if (typeof loadedPageData !== 'undefined') {
+        loadedPageData.clear();
+    }
     const eventId = generateEventId();
     isEventAlreadyProcessed(eventId); // Mark as processed locally so local window ignores reflected storage events
 
