@@ -1,7 +1,7 @@
 require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 // scripts/seed-cricket-demo.js
 // Safe, idempotent production demo seeder for the 6-player Cricket cohort (5 Ready, 1 Not Ready).
-// Never drops collections and never modifies existing admin, coach, or scout accounts.
+// Never drops collections, never syncs/drops indexes, and never modifies existing staff accounts.
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const mongoose = require('../client/node_modules/mongoose');
@@ -13,6 +13,7 @@ const Match = require('../client/src/lib/models/Match');
 const MatchParticipation = require('../client/src/lib/models/MatchParticipation');
 const TrialSquad = require('../client/src/lib/models/TrialSquad');
 const TrialSquadAssignment = require('../client/src/lib/models/TrialSquadAssignment');
+const { getEligibleRankedCandidates } = require('../client/src/lib/trialSquadService');
 
 function extractDbName(uri) {
   if (!uri) return '';
@@ -35,9 +36,12 @@ async function main() {
     throw new Error(`Refused: expected database academy_final, got "${dbName}"`);
   }
 
+  const playerPassword = process.env.DEMO_PLAYER_PASSWORD;
+  if (!playerPassword || playerPassword.length < 6) {
+    throw new Error('Refused: DEMO_PLAYER_PASSWORD (min 6 chars) must be explicitly provided');
+  }
+
   await mongoose.connect(uri);
-  await TrialSquad.syncIndexes();
-  await TrialSquadAssignment.syncIndexes();
 
   const coach = await User.findOne({ role: 'coach' });
   if (!coach) {
@@ -47,8 +51,6 @@ async function main() {
   const regDate = new Date('2026-11-15T10:00:00Z');
   const sess1Date = new Date('2026-12-01T10:00:00+05:30');
   const sess2Date = new Date('2026-12-02T10:00:00+05:30');
-  const match1Date = new Date('2026-12-03T10:00:00+05:30');
-  const match2Date = new Date('2026-12-04T10:00:00+05:30');
   const squadDateKey = '2026-12-05';
   const squadDate = new Date('2026-12-05T10:00:00+05:30');
 
@@ -61,9 +63,7 @@ async function main() {
     { playerId: 'md260006', name: 'Devendra Das', age: 19, scores: [9], present2: false, ready: false },
   ];
 
-  const playerPassword = process.env.DEMO_PLAYER_PASSWORD || 'player123';
   const players = [];
-
   for (const spec of cohortSpec) {
     let player = await Player.findOne({ playerId: spec.playerId });
     if (!player) {
@@ -95,7 +95,7 @@ async function main() {
     players.push({ ...spec, doc: player });
   }
 
-  // Upsert 2 closed Cricket attendance sessions
+  // Upsert 2 closed Cricket attendance sessions on 2026-12-01 and 2026-12-02
   let s1 = await Session.findOne({ coach: coach._id, sport: 'Cricket', date: sess1Date });
   if (!s1) {
     s1 = await Session.create({
@@ -134,11 +134,23 @@ async function main() {
     });
   }
 
-  // Upsert 2 completed Cricket matches
+  // Clean up any prior mismatched-date demo matches (2026-12-03 / 2026-12-04) owned by this demo
+  const oldMatches = await Match.find({
+    coach: coach._id,
+    sport: 'Cricket',
+    title: { $in: ['Cricket Trial Match 1', 'Cricket Trial Match 2'] },
+    date: { $nin: [sess1Date, sess2Date] },
+  });
+  for (const om of oldMatches) {
+    await MatchParticipation.deleteMany({ match: om._id });
+    await Match.findByIdAndDelete(om._id);
+  }
+
+  // Match 1 on exact date of Session 1 (2026-12-01), linked to s1
   let m1 = await Match.findOne({
     coach: coach._id,
-    date: match1Date,
-    time: '10:00',
+    date: sess1Date,
+    time: '15:00',
     sport: 'Cricket',
     opponent: 'Ranchi Royals',
   });
@@ -146,34 +158,37 @@ async function main() {
     m1 = await Match.create({
       title: 'Cricket Trial Match 1',
       sport: 'Cricket',
-      date: match1Date,
-      time: '10:00',
+      date: sess1Date,
+      time: '15:00',
       opponent: 'Ranchi Royals',
       venue: 'Dumka Main Ground',
       status: 'completed',
       coach: coach._id,
+      sessionId: s1._id,
       selectedPlayers: players.map((p) => p.doc._id),
     });
   }
 
+  // Match 2 on exact date of Session 2 (2026-12-02), linked to s2 (only 5 present players)
+  const readyOnly = players.filter((p) => p.ready);
   let m2 = await Match.findOne({
     coach: coach._id,
-    date: match2Date,
-    time: '10:00',
+    date: sess2Date,
+    time: '15:00',
     sport: 'Cricket',
     opponent: 'Bokaro Blasters',
   });
   if (!m2) {
-    const readyOnly = players.filter((p) => p.ready);
     m2 = await Match.create({
       title: 'Cricket Trial Match 2',
       sport: 'Cricket',
-      date: match2Date,
-      time: '10:00',
+      date: sess2Date,
+      time: '15:00',
       opponent: 'Bokaro Blasters',
       venue: 'Dumka Main Ground',
       status: 'completed',
       coach: coach._id,
+      sessionId: s2._id,
       selectedPlayers: readyOnly.map((p) => p.doc._id),
     });
   }
@@ -193,8 +208,14 @@ async function main() {
     }
   }
 
-  // Upsert locked 5-player Cricket Trial Squad
-  const readyPlayers = players.filter((p) => p.ready);
+  // Compute Trial Squad candidates and ranking via the real backend service
+  const { candidates, isShort } = await getEligibleRankedCandidates({
+    sport: 'Cricket',
+    dateKey: squadDateKey,
+    coachId: coach._id.toString(),
+  });
+  const selectedPlayerIds = candidates.filter((c) => c.status === 'in').map((c) => c.player);
+
   let squad = await TrialSquad.findOne({
     coach: coach._id,
     sportNormalized: 'cricket',
@@ -208,30 +229,21 @@ async function main() {
       date: squadDate,
       dateKey: squadDateKey,
       coach: coach._id,
-      candidates: readyPlayers.map((p, idx) => ({
-        player: p.doc._id,
-        playerId: p.playerId,
-        name: p.name,
-        sport: 'Cricket',
-        averageScore: p.scores[0],
-        attendanceRate: 100,
-        matchesPlayed: 2,
-        rank: idx + 1,
-        status: 'in',
-      })),
-      selectedPlayerIds: readyPlayers.map((p) => p.doc._id),
-      isShort: false,
+      candidates: candidates.map(({ alreadyAssignedOnDate, ...c }) => c),
+      selectedPlayerIds,
+      isShort,
       locked: true,
       lockedAt: new Date(),
     });
+  }
 
-    for (const p of readyPlayers) {
-      await TrialSquadAssignment.findOneAndUpdate(
-        { player: p.doc._id, dateKey: squadDateKey },
-        { $setOnInsert: { squad: squad._id, sport: 'Cricket' } },
-        { upsert: true }
-      );
-    }
+  // Always repair/ensure TrialSquadAssignment rows exist for selected players
+  for (const pid of squad.selectedPlayerIds || selectedPlayerIds) {
+    await TrialSquadAssignment.findOneAndUpdate(
+      { player: pid, dateKey: squadDateKey },
+      { $setOnInsert: { squad: squad._id, sport: 'Cricket' } },
+      { upsert: true }
+    );
   }
 
   const db = mongoose.connection.db;
