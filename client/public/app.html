@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="The operating system for your sports academy.">
-    <title>Maidan Desk | Ultimate Platform</title>
+    <title>Maidan Desk</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="apple-touch-icon" href="/logo-192.png">
 
@@ -50,17 +50,19 @@
         })();
     </script>
     <style>
-        /* Critical anti-flicker and splash styles executed before external CDN assets */
+        /* Critical anti-flicker and splash styles executed before external assets */
         html.dark {
-            background-color: #020617 !important;
+            background-color: #0A0D0C !important;
             color-scheme: dark;
         }
         html:not(.dark) {
-            background-color: #f8fafc !important;
+            background-color: #F7F6F2 !important;
             color-scheme: light;
         }
 
-        #view-login {
+        #view-login,
+        #app-shell.hidden,
+        html.app-splash-active #app-shell {
             display: none !important;
         }
 
@@ -72,14 +74,14 @@
             align-items: center;
             justify-content: center;
             flex-direction: column;
-            background-color: #f8fafc;
-            color: #0f172a;
+            background-color: #F7F6F2;
+            color: #111413;
             transition: opacity 0.25s ease, visibility 0.25s ease;
         }
 
         html.dark #app-loading-splash {
-            background-color: #020617;
-            color: #f8fafc;
+            background-color: #0A0D0C;
+            color: #F4F5F4;
         }
 
         html.app-splash-active #app-loading-splash {
@@ -95,8 +97,8 @@
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Lucide Icons (Local Bundle) -->
+    <script src="/vendor/lucide.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
