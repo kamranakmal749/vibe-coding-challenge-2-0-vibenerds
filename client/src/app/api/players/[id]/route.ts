@@ -88,6 +88,12 @@ export async function GET(
     }
 
     const enriched = await enrichPlayer(player);
+    if (auth.user.role === 'scout' && !enriched.isReady) {
+      return NextResponse.json(
+        { error: 'Forbidden: Scouts can only access Ready players' },
+        { status: 403 }
+      );
+    }
     return NextResponse.json(enriched);
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -137,6 +143,12 @@ async function handleUpdate(
 
     await bumpSync('player:updated');
     const enriched = await enrichPlayer(player);
+    if (auth.user.role === 'scout' && !enriched.isReady) {
+      return NextResponse.json(
+        { error: 'Forbidden: Scouts can only access Ready players' },
+        { status: 403 }
+      );
+    }
     return NextResponse.json(enriched);
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 400 });

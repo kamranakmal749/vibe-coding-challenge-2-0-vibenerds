@@ -53,11 +53,18 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return NextResponse.json(
+        { error: 'Password is required and must be at least 6 characters' },
+        { status: 400 }
+      );
+    }
+
     const user = await User.create({
       name: player.name,
       username: playerUsername,
       email: (email || `${playerUsername}@player.com`).trim().toLowerCase(),
-      password: password || 'player123',
+      password,
       role: 'player',
       playerId: player._id,
     });

@@ -37,23 +37,10 @@ export async function PATCH(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    if (!session.locked) {
-      return NextResponse.json({ error: 'Session is already unlocked' }, { status: 400 });
-    }
-
-    session.locked = false;
-    // session.saved remains true so previously saved attendance is preserved
-    await session.save();
-
-    const conflictInfo = await syncSessionMatchConflicts(session._id);
-    await session.populate('attendance.player', 'name age sport defaultParticipation');
-    await bumpSync('session:unlocked');
-
-    return NextResponse.json({
-      message: 'Session unlocked successfully',
-      session,
-      conflicts: conflictInfo,
-    });
+    return NextResponse.json(
+      { error: 'Saved or locked sessions are immutable and cannot be unlocked' },
+      { status: 409 }
+    );
   } catch (err: any) {
     console.error('PATCH /api/sessions/:id/unlock error:', err);
     return NextResponse.json({ error: err.message }, { status: 500 });

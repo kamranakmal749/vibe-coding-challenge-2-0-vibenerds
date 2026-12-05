@@ -47,6 +47,19 @@ export async function GET(req: Request) {
       select: 'name age sport defaultParticipation',
     });
 
+    if (auth.user.role === 'player') {
+      const pidStr = String(auth.user.playerId || '');
+      const sanitized = sessions.map((s: any) => {
+        const obj = s.toObject ? s.toObject() : { ...s };
+        obj.attendance = (obj.attendance || []).filter(
+          (a: any) => String(a.player?._id || a.player) === pidStr
+        );
+        delete obj.initialRosterPlayerIds;
+        return obj;
+      });
+      return NextResponse.json(sanitized);
+    }
+
     return NextResponse.json(sessions);
   } catch (err: any) {
     console.error('GET /api/sessions error:', err);

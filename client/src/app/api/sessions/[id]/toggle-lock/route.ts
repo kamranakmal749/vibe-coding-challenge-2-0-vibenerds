@@ -39,18 +39,18 @@ export async function PATCH(
     }
 
     const isLocked = !!session.locked;
-    if (isLocked) {
-      session.locked = false;
-      // Note: session.saved stays true
-    } else {
-      // Locking a draft finalizes its register
-      if (!session.saved) {
-        await syncDraftRoster(session);
-        session.saved = true;
-        if (!session.savedAt) session.savedAt = new Date();
-      }
-      session.locked = true;
+    if (isLocked || session.saved) {
+      return NextResponse.json(
+        { error: 'Saved or locked sessions are immutable and cannot be unlocked' },
+        { status: 409 }
+      );
     }
+
+    // Locking a draft finalizes its register
+    await syncDraftRoster(session);
+    session.saved = true;
+    if (!session.savedAt) session.savedAt = new Date();
+    session.locked = true;
 
     await session.save();
     const conflictInfo = await syncSessionMatchConflicts(session._id);

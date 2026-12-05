@@ -23,8 +23,8 @@ const ROLES: RoleConfig[] = [
     subtitle: 'Full control and setup',
     usernameLabel: 'Username or Email',
     usernamePlaceholder: 'e.g. admin',
-    testUser: 'admin',
-    testPass: 'admin123',
+    testUser: '',
+    testPass: '',
   },
   {
     id: 'coach',
@@ -33,8 +33,8 @@ const ROLES: RoleConfig[] = [
     subtitle: 'Sessions and matches',
     usernameLabel: 'Username or Email',
     usernamePlaceholder: 'e.g. coach',
-    testUser: 'coach',
-    testPass: 'coach123',
+    testUser: '',
+    testPass: '',
   },
   {
     id: 'scout',
@@ -43,8 +43,8 @@ const ROLES: RoleConfig[] = [
     subtitle: 'Athlete scouting',
     usernameLabel: 'Username or Email',
     usernamePlaceholder: 'e.g. scout',
-    testUser: 'scout',
-    testPass: 'scout123',
+    testUser: '',
+    testPass: '',
   },
   {
     id: 'player',
