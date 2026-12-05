@@ -41,6 +41,10 @@ export async function POST(req: Request) {
       );
     }
 
+    if (auth.user.role === 'coach' && String(player.coach) !== String(auth.user.id)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const playerUsername = player.playerId || player.username;
     const existingUser = await User.findOne({
       $or: [{ playerId: player._id }, { username: playerUsername }],

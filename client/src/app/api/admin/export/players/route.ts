@@ -14,11 +14,11 @@ export const dynamic = 'force-dynamic';
 
 function escapeCsvField(val: any): string {
   if (val === null || val === undefined) return '""';
-  const str = String(val);
-  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-    return `"${str.replace(/"/g, '""')}"`;
+  let str = String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
   }
-  return `"${str}"`;
+  return `"${str.replace(/"/g, '""')}"`;
 }
 
 /**

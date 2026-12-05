@@ -1621,7 +1621,7 @@ function renderAdminPlayersTable(players) {
 
     tableBody.innerHTML = players.map(p => {
         const safeId = p._id || p.id;
-        const safeName = (p.name || '').replace(/'/g, "\\'");
+        const safeName = escapeHtmlSafe(p.name || '');
         const isChecked = selectedAdminPlayerIds.has(safeId);
 
         const isReady = !!p.isReady;
@@ -4866,7 +4866,7 @@ function renderSessionPlayersTable(players) {
                             ${(p.name || '?').charAt(0).toUpperCase()}
                         </div>
                         <div class="min-w-0">
-                            <span class="font-bold text-slate-900 dark:text-white text-xs block leading-tight truncate">${p.name}</span>
+                            <span class="font-bold text-slate-900 dark:text-white text-xs block leading-tight truncate">${escapeHtmlSafe(p.name)}</span>
                             <span class="text-[10px] text-slate-400">Age ${p.age || '-'}</span>
                         </div>
                     </div>
@@ -5483,7 +5483,7 @@ function drawCalendarCells(monthMatches, year, month) {
 
             const mId = m._id || m.id;
             badgesHtml += `
-                <div onclick="event.stopPropagation(); openMatchDetailsModal('${mId}')" class="truncate text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded border ${badgeColor} cursor-pointer hover:opacity-80 transition-opacity" title="${m.title} vs ${m.opponent} (${m.time})">
+                <div onclick="event.stopPropagation(); openMatchDetailsModal('${mId}')" class="truncate text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded border ${badgeColor} cursor-pointer hover:opacity-80 transition-opacity" title="${escapeHtmlSafe(m.title)} vs ${escapeHtmlSafe(m.opponent)} (${escapeHtmlSafe(m.time)})">
                     ${m.time ? m.time + ' ' : ''}${cleanOpponentName(m.opponent, m.sport) || cleanMatchTitle(m.title, m.sport)}
                 </div>
             `;
@@ -6082,7 +6082,7 @@ function renderHistoryCards(historyList) {
                             ${m.hasConflict ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">⚠️ Conflict</span>` : ''}
                         </div>
                         <p class="text-xs text-slate-500 mt-1">
-                            ${m.sport} &bull; vs <span class="font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(cleanOpponentName(m.opponent, m.sport))}</span> &bull; ${dateStr} at ${m.time} &bull; ${m.venue}
+                            ${escapeHtmlSafe(m.sport)} &bull; vs <span class="font-semibold text-slate-700 dark:text-slate-300">${escapeHtmlSafe(cleanOpponentName(m.opponent, m.sport))}</span> &bull; ${escapeHtmlSafe(dateStr)} at ${escapeHtmlSafe(m.time)} &bull; ${escapeHtmlSafe(m.venue)}
                         </p>
                     </div>
                 </div>
@@ -8891,8 +8891,8 @@ async function loadCoachTrialSquadsList() {
             const actions = s.locked
                 ? ''
                 : `
-                    <button type="button" onclick="openRenameTrialSquadModal('${s._id}', '${escapeHtmlSafe(s.name)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Rename</button>
-                    <button type="button" onclick="confirmLockTrialSquadModal('${s._id}', '${escapeHtmlSafe(s.name)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer">Lock Squad</button>
+                    <button type="button" data-squad-id="${escapeHtmlSafe(s._id)}" data-squad-name="${escapeHtmlSafe(s.name)}" onclick="openRenameTrialSquadModal(this.dataset.squadId, this.dataset.squadName)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Rename</button>
+                    <button type="button" data-squad-id="${escapeHtmlSafe(s._id)}" data-squad-name="${escapeHtmlSafe(s.name)}" onclick="confirmLockTrialSquadModal(this.dataset.squadId, this.dataset.squadName)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer">Lock Squad</button>
                 `;
 
             const candidateRows = (s.candidates || []).map(c => {

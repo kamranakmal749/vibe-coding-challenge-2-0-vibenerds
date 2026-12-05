@@ -34,6 +34,10 @@ const Session = require('../src/lib/models/Session');
 const Match = require('../src/lib/models/Match');
 const MatchParticipation = require('../src/lib/models/MatchParticipation');
 const AuditLog = require('../src/lib/models/AuditLog');
+const TrialSquad = require('../src/lib/models/TrialSquad');
+const TrialSquadAssignment = require('../src/lib/models/TrialSquadAssignment');
+TrialSquad.updateMany = async () => ({ modifiedCount: 0 });
+TrialSquadAssignment.deleteMany = async () => ({ deletedCount: 0 });
 
 function makeRequest(
   url: string,

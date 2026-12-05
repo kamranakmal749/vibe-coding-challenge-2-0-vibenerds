@@ -308,9 +308,27 @@ export async function POST(req: Request) {
         ? selectedPlayers
         : null;
       if (rawProvidedIds !== null) {
-        finalSelected = [
+        const uniqueIds = [
           ...new Set(rawProvidedIds.map((id: any) => (id?._id || id).toString())),
         ];
+        const ownedPlayers = await Player.find({
+          coach: coachId,
+          sport: sportRegex(trimmedSport),
+        })
+          .select('_id')
+          .lean();
+        const ownedSet = new Set(ownedPlayers.map((p: any) => String(p._id)));
+        const invalidIds = uniqueIds.filter((id) => !ownedSet.has(id));
+        if (invalidIds.length > 0) {
+          return NextResponse.json(
+            {
+              error: 'One or more selected players are not eligible for this match',
+              invalidPlayerIds: invalidIds,
+            },
+            { status: 422 }
+          );
+        }
+        finalSelected = uniqueIds;
       } else {
         finalSelected = [];
       }

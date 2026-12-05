@@ -7,6 +7,8 @@ const Player = require('../models/Player');
 const Session = require('../models/Session');
 const Match = require('../models/Match');
 const MatchParticipation = require('../models/MatchParticipation');
+const TrialSquad = require('../models/TrialSquad');
+const TrialSquadAssignment = require('../models/TrialSquadAssignment');
 
 /**
  * Permanently deletes a player and cascades to users, draft sessions, and matches.
@@ -83,6 +85,19 @@ export async function executePlayerDeletionCascade(
       { $set: { remarks: 'Archived historical participant' } },
       opts
     );
+
+    // 5b. Remove player from TrialSquads and TrialSquadAssignments
+    await TrialSquad.updateMany(
+      {},
+      {
+        $pull: {
+          candidates: { player: playerId },
+          selectedPlayerIds: playerId,
+        },
+      },
+      opts
+    );
+    await TrialSquadAssignment.deleteMany({ player: playerId }, opts);
 
     // 6. Permanently delete Player document
     await Player.findByIdAndDelete(playerId, opts);
