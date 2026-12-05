@@ -207,24 +207,6 @@ export default function LoginPage() {
               <br />
               Ready for match day.
             </h1>
-
-            <div className="telemetry-strip">
-              <div className="telemetry-overline">TODAY &bull; U-19 MORNING NETS</div>
-              <div className="telemetry-grid">
-                <div className="telemetry-cell">
-                  <div className="telemetry-val">24</div>
-                  <div className="telemetry-lbl">Players</div>
-                </div>
-                <div className="telemetry-cell">
-                  <div className="telemetry-val">134.2</div>
-                  <div className="telemetry-lbl">Avg SR</div>
-                </div>
-                <div className="telemetry-cell">
-                  <div className="telemetry-val">6</div>
-                  <div className="telemetry-lbl">Shortlisted</div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </aside>
