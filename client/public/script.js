@@ -9026,8 +9026,8 @@ async function loadPlayerTrialSquads() {
             const res = s.myResult || {};
             const isIn = res.status === 'in';
             const statusPill = isIn
-                ? '<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Selected (In)</span>'
-                : '<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Out</span>';
+                ? '<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Selection Result: In</span>'
+                : '<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Selection Result: Out</span>';
             const avgText = res.averageScore !== null && res.averageScore !== undefined ? `${res.averageScore}` : 'No Score';
             return `
                 <div class="desk-card p-6 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-xs">
