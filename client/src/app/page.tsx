@@ -32,8 +32,8 @@ const ROLES: RoleConfig[] = [
     title: 'Coach Sign In',
     subtitle: 'Sessions and matches',
     usernameLabel: 'Username or Email',
-    usernamePlaceholder: 'e.g. asdf',
-    testUser: 'asdf',
+    usernamePlaceholder: 'e.g. coach',
+    testUser: 'coach',
     testPass: 'coach123',
   },
   {

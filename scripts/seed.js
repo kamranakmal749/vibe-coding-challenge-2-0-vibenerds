@@ -25,7 +25,7 @@ function extractDbName(uri) {
 
 const DEMO_USERS = [
   { _id: new mongoose.Types.ObjectId('65f000000000000000000001'), name: 'Academy Admin', username: 'admin',  email: 'admin@maidandesk.com', password: 'admin123',  role: 'admin'  },
-  { _id: new mongoose.Types.ObjectId('65f000000000000000000002'), name: 'Coach Sharma',  username: 'asdf',  email: 'coach@maidandesk.com', password: 'coach123',  role: 'coach'  },
+  { _id: new mongoose.Types.ObjectId('65f000000000000000000002'), name: 'Coach Sharma',  username: 'coach',  email: 'coach@maidandesk.com', password: 'coach123',  role: 'coach'  },
   { _id: new mongoose.Types.ObjectId('65f000000000000000000003'), name: 'Scout Verma',   username: 'scout',  email: 'scout@maidandesk.com', password: 'scout123',  role: 'scout'  },
 ];
 
