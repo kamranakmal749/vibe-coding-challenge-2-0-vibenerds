@@ -6,11 +6,14 @@ import { bumpSync } from '@/lib/sync';
 import { resolveCoachId } from '@/lib/utils/coach';
 import { istDateTime } from '@/lib/ist';
 import {
+  computeSportAverageScore,
   getEligibleRankedCandidates,
   normalizeSquadDateKey,
   projectSquadForRole,
 } from '@/lib/trialSquadService';
+import { enrichPlayer } from '@/lib/statsService';
 
+const Player = require('@/lib/models/Player');
 const TrialSquad = require('@/lib/models/TrialSquad');
 const TrialSquadAssignment = require('@/lib/models/TrialSquadAssignment');
 
@@ -33,17 +36,35 @@ export async function GET(req: Request) {
     await connectToDatabase();
 
     let filter: any = {};
+    let playerFallback: { sport?: string; averageScore?: number | null } | undefined;
+
     if (auth.user.role === 'coach') {
       filter = { coach: auth.user.id };
     } else if (auth.user.role === 'player') {
       if (!auth.user.playerId) return NextResponse.json([]);
-      filter = { 'candidates.player': auth.user.playerId };
+      const playerDoc = await Player.findById(auth.user.playerId);
+      if (playerDoc) {
+        const enriched = await enrichPlayer(playerDoc);
+        const pSport = (playerDoc.sport || '').trim();
+        playerFallback = {
+          sport: pSport,
+          averageScore: computeSportAverageScore(enriched, pSport),
+        };
+        filter = {
+          $or: [
+            { 'candidates.player': auth.user.playerId },
+            ...(pSport ? [{ sportNormalized: pSport.toLowerCase() }] : []),
+          ],
+        };
+      } else {
+        filter = { 'candidates.player': auth.user.playerId };
+      }
     }
 
     const squads = await TrialSquad.find(filter).sort({ dateKey: -1, createdAt: -1 }).lean();
 
     const projected = squads
-      .map((s: any) => projectSquadForRole(s, auth.user.role, auth.user.playerId))
+      .map((s: any) => projectSquadForRole(s, auth.user.role, auth.user.playerId, playerFallback))
       .filter(Boolean);
 
     return NextResponse.json(projected);

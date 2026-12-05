@@ -176,7 +176,12 @@ export async function getEligibleRankedCandidates(options: {
  * - 'scout': squad metadata + selected ('in') Ready players and their averages only.
  * - 'player': only the squad metadata + that specific player's In/Out result and average; null if not in candidates.
  */
-export function projectSquadForRole(squad: any, role: string, playerObjectId?: string | null) {
+export function projectSquadForRole(
+  squad: any,
+  role: string,
+  playerObjectId?: string | null,
+  playerSportFallback?: { sport?: string; averageScore?: number | null }
+) {
   const s = squad.toObject ? squad.toObject() : squad;
   const candidates = Array.isArray(s.candidates) ? s.candidates : [];
 
@@ -200,7 +205,26 @@ export function projectSquadForRole(squad: any, role: string, playerObjectId?: s
     if (!playerObjectId) return null;
     const pidStr = String(playerObjectId);
     const mine = candidates.find((c: any) => String(c.player?._id || c.player) === pidStr);
-    if (!mine) return null;
+    if (!mine) {
+      const sameSport =
+        playerSportFallback?.sport &&
+        String(s.sport || '').trim().toLowerCase() === playerSportFallback.sport.trim().toLowerCase();
+      if (!sameSport) return null;
+      return {
+        _id: s._id,
+        name: s.name,
+        sport: s.sport,
+        date: s.date,
+        dateKey: s.dateKey,
+        isShort: Boolean(s.isShort),
+        locked: Boolean(s.locked),
+        myResult: {
+          status: 'out',
+          averageScore: playerSportFallback?.averageScore ?? null,
+          rank: null,
+        },
+      };
+    }
 
     return {
       _id: s._id,
