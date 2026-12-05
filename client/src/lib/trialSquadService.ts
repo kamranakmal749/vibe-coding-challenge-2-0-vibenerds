@@ -213,7 +213,6 @@ export function projectSquadForRole(
         myResult: {
           status: 'out',
           averageScore: playerSportFallback?.averageScore ?? null,
-          rank: null,
         },
       };
     }
@@ -229,7 +228,6 @@ export function projectSquadForRole(
       myResult: {
         status: mine.status,
         averageScore: mine.averageScore,
-        rank: mine.rank,
       },
     };
   }

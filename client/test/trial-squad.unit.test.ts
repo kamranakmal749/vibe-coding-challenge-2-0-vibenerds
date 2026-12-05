@@ -43,6 +43,7 @@ import {
 import { GET as getCandidates } from '../src/app/api/trial-squads/candidates/route';
 import { GET as listSquads, POST as createSquad } from '../src/app/api/trial-squads/route';
 import { GET as getSquad, PATCH as patchSquad } from '../src/app/api/trial-squads/[id]/route';
+import { PATCH as patchSquadMembers } from '../src/app/api/trial-squads/[id]/members/route';
 import { POST as lockSquad } from '../src/app/api/trial-squads/[id]/lock/route';
 import { POST as saveMatchAll } from '../src/app/api/matches/[id]/save-all/route';
 
@@ -601,6 +602,7 @@ test('Role isolation: Scout sees selected only and cannot mutate; Player sees ow
   const playerSquads = await playerGet.json();
   assert.equal(playerSquads.length, 1);
   assert.equal(playerSquads[0].myResult.status, 'out');
+  assert.equal(playerSquads[0].myResult.rank, undefined);
   assert.equal(playerSquads[0].candidates, undefined);
   assert.equal(playerSquads[0].selectedPlayers, undefined);
 

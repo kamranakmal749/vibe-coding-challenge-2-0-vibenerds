@@ -8899,6 +8899,7 @@ async function loadCoachTrialSquadsList() {
             const actions = s.locked
                 ? ''
                 : `
+                    <button type="button" data-squad-id="${escapeHtmlSafe(s._id)}" onclick="openEditTrialSquadMembersModal(this.dataset.squadId)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Edit Players</button>
                     <button type="button" data-squad-id="${escapeHtmlSafe(s._id)}" data-squad-name="${escapeHtmlSafe(s.name)}" onclick="openRenameTrialSquadModal(this.dataset.squadId, this.dataset.squadName)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Rename</button>
                     <button type="button" data-squad-id="${escapeHtmlSafe(s._id)}" data-squad-name="${escapeHtmlSafe(s.name)}" onclick="confirmLockTrialSquadModal(this.dataset.squadId, this.dataset.squadName)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer">Lock Squad</button>
                 `;
@@ -8953,6 +8954,65 @@ async function loadCoachTrialSquadsList() {
         }).join('');
     } catch (err) {
         container.innerHTML = `<div class="p-6 text-center text-sm text-rose-600 dark:text-rose-400">${escapeHtmlSafe(err.message || 'Failed to load squads')}</div>`;
+    }
+}
+
+async function openEditTrialSquadMembersModal(squadId) {
+    try {
+        const squad = await api(`/api/trial-squads/${squadId}`);
+        if (squad.locked) {
+            showToast('Locked squads cannot be edited', 'error');
+            return;
+        }
+        const candData = await api(`/api/trial-squads/candidates?sport=${encodeURIComponent(squad.sport)}&date=${encodeURIComponent(squad.dateKey)}`);
+        const candidates = Array.isArray(candData.candidates) ? candData.candidates : [];
+        const selectedSet = new Set((squad.selectedPlayerIds || []).map(String));
+        const requiredCount = Math.min(5, candidates.length);
+
+        const rowsHtml = candidates.map(c => {
+            const checked = selectedSet.has(String(c.player)) ? 'checked' : '';
+            const avgText = c.averageScore !== null && c.averageScore !== undefined ? c.averageScore : 'No Score';
+            return `
+                <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" class="ts-member-checkbox w-4 h-4 accent-emerald-600" value="${escapeHtmlSafe(c.player)}" ${checked} />
+                        <div>
+                            <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtmlSafe(c.name)} <span class="text-xs font-mono text-slate-400">${escapeHtmlSafe(c.playerId || '')}</span></div>
+                            <div class="text-xs text-slate-500">Rank #${c.rank} • Avg: ${escapeHtmlSafe(avgText)}</div>
+                        </div>
+                    </div>
+                </label>
+            `;
+        }).join('');
+
+        const bodyHtml = `
+            <div class="space-y-3">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Select exactly ${requiredCount} Ready ${escapeHtmlSafe(squad.sport)} player(s) for ${escapeHtmlSafe(squad.dateKey)}:</p>
+                <div class="max-h-72 overflow-y-auto space-y-2">${rowsHtml}</div>
+            </div>
+        `;
+        openModal('Edit Trial Squad Players', bodyHtml, [
+            { label: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', action: 'closeModal()' },
+            { label: 'Save Changes', class: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold', action: `submitEditTrialSquadMembers('${squadId}')` }
+        ]);
+    } catch (err) {
+        showToast(err.message || 'Failed to load squad candidates', 'error');
+    }
+}
+
+async function submitEditTrialSquadMembers(squadId) {
+    const checkboxes = Array.from(document.querySelectorAll('.ts-member-checkbox:checked'));
+    const selectedPlayerIds = checkboxes.map(cb => cb.value);
+    try {
+        await api(`/api/trial-squads/${squadId}/members`, {
+            method: 'PATCH',
+            body: JSON.stringify({ selectedPlayerIds })
+        });
+        closeModal();
+        showToast('Squad membership updated successfully!', 'success');
+        await loadCoachTrialSquadsList();
+    } catch (err) {
+        showToast(err.message || 'Failed to update squad membership', 'error');
     }
 }
 
@@ -9050,10 +9110,6 @@ async function loadPlayerTrialSquads() {
                         <div>
                             <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Sport Avg Score</div>
                             <div class="text-lg font-extrabold text-brand-600 dark:text-emerald-400">${escapeHtmlSafe(avgText)}</div>
-                        </div>
-                        <div>
-                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Rank</div>
-                            <div class="text-lg font-extrabold text-slate-800 dark:text-slate-100">#${res.rank || '-'}</div>
                         </div>
                     </div>
                 </div>
