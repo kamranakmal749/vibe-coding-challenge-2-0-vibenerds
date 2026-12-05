@@ -38,9 +38,9 @@ export async function PATCH(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    if (session.locked) {
+    if (session.saved || session.locked) {
       return NextResponse.json(
-        { error: 'Attendance is saved and session is locked. Unlock the session to edit and save attendance.' },
+        { error: 'Session is already saved and cannot be modified.' },
         { status: 409 }
       );
     }
@@ -49,14 +49,12 @@ export async function PATCH(
     const { attendance } = body;
 
     // A draft must be synchronized before its roster is finalized
-    if (!session.saved) {
-      await syncDraftRoster(session);
-    }
+    await syncDraftRoster(session);
     const finalAttendance = await mergeAttendancePayload(session, attendance);
 
     // Atomic findOneAndUpdate to save attendance and automatically lock
     const updated = await Session.findOneAndUpdate(
-      { _id: id, locked: false },
+      { _id: id, saved: { $ne: true }, locked: { $ne: true } },
       {
         attendance: finalAttendance,
         initialRosterPlayerIds: finalAttendance.map((a: any) => a.player),

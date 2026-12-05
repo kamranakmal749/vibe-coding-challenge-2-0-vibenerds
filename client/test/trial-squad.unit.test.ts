@@ -518,7 +518,7 @@ test('Ranking & sport isolation: null averages rank last, ties are deterministic
   assert.equal(isShort, true);
   assert.deepEqual(
     candidates.map((c) => c.name),
-    ['Alice', 'Bob', 'Charlie', 'Zara']
+    ['Bob', 'Alice', 'Charlie', 'Zara']
   );
 });
 

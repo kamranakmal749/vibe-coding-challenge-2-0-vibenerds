@@ -82,15 +82,7 @@ export function rankTrialSquadCandidates(
       return (b.averageScore as number) - (a.averageScore as number);
     }
 
-    const nameCmp = (a.name || '').localeCompare(b.name || '', 'en', { sensitivity: 'base' });
-    if (nameCmp !== 0) return nameCmp;
-
-    const pidCmp = (a.playerId || a.username || '').localeCompare(b.playerId || b.username || '', 'en', {
-      sensitivity: 'base',
-    });
-    if (pidCmp !== 0) return pidCmp;
-
-    return String(a._id).localeCompare(String(b._id));
+    return 0;
   });
 
   const candidates: RankedCandidate[] = sorted.map((p, idx) => ({

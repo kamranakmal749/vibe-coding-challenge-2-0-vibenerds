@@ -82,21 +82,25 @@ export async function POST(
     ];
 
     const session = await findAnySession(match.coach, match.sport, match.date);
-    let eligibleMap: Set<string>;
-
-    if (session && (session.saved || session.locked)) {
-      eligibleMap = new Set(
-        (session.attendance || [])
-          .filter((a: any) => a.status === 'present')
-          .map((a: any) => (a.player?._id || a.player).toString())
+    if (!session || (!session.saved && !session.locked)) {
+      return NextResponse.json(
+        {
+          error:
+            'Cannot record match results: attendance session for this date and sport must be saved first.',
+        },
+        { status: 409 }
       );
-    } else {
-      const rosterPlayers = await Player.find({
-        coach: match.coach,
-        sport: sportRegex(match.sport),
-      }).select('_id');
-      eligibleMap = new Set(rosterPlayers.map((p: any) => p._id.toString()));
     }
+
+    const eligibleMap = new Set<string>(
+      (session.attendance || [])
+        .filter(
+          (a: any) =>
+            a.status === 'present' &&
+            (a.participation === 'match' || a.participation === 'both')
+        )
+        .map((a: any) => (a.player?._id || a.player).toString())
+    );
 
     if (uniquePlayerIds.length > 0) {
       const invalidIds = uniquePlayerIds.filter((pid) => !eligibleMap.has(pid));
@@ -161,21 +165,23 @@ export async function POST(
         let score: number | null = null;
         if (played === true) {
           if (
-            pData.score !== null &&
-            pData.score !== undefined &&
-            pData.score !== ''
+            pData.score === null ||
+            pData.score === undefined ||
+            pData.score === ''
           ) {
-            const num = Number(pData.score);
-            if (isNaN(num) || num < 0 || num > 20) {
-              return NextResponse.json(
-                { error: 'Score for player must be strictly between 0 and 20' },
-                { status: 400 }
-              );
-            }
-            score = num;
-          } else {
-            score = 0;
+            return NextResponse.json(
+              { error: 'Score is required and must be a non-negative integer for players who played.' },
+              { status: 400 }
+            );
           }
+          const num = Number(pData.score);
+          if (!Number.isInteger(num) || num < 0) {
+            return NextResponse.json(
+              { error: 'Score is required and must be a non-negative integer for players who played.' },
+              { status: 400 }
+            );
+          }
+          score = num;
         }
         const remarks = (pData.remarks || '').trim();
         await MatchParticipation.findOneAndUpdate(
