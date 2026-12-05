@@ -43,22 +43,6 @@ export default function LoginPage() {
             <p className="showcase-subline">
               Player analytics, batch schedules, and scouting workflows for Dumka Sports Academy.
             </p>
-            <div className="telemetry-strip">
-              <div className="telemetry-grid" style={{ marginTop: 0 }}>
-                <div className="telemetry-cell">
-                  <div className="telemetry-val">4 Roles</div>
-                  <div className="telemetry-lbl">Academy Portals</div>
-                </div>
-                <div className="telemetry-cell">
-                  <div className="telemetry-val">Live Nets</div>
-                  <div className="telemetry-lbl">Session Rosters</div>
-                </div>
-                <div className="telemetry-cell">
-                  <div className="telemetry-val">Match Logs</div>
-                  <div className="telemetry-lbl">Trial Readiness</div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </aside>
