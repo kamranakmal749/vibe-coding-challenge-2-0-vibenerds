@@ -58,19 +58,17 @@ Developed with Next.js 15 App Router, React 19, TypeScript, and MongoDB Atlas, M
 
 ---
 
-## 📸 Interface Showcase
+## 🏟️ Portals & Role Architecture
 
-| Role-Segmented Split-Screen Login (`/`) | Coach Command Center (`/app`) |
-|:---:|:---:|
-| <a href="docs/SCREENSHOTS.md#1-role-segmented-authentication"><img src="docs/assets/screenshots/01-landing-role-login.png" alt="Login Portal" width="100%"></a> | <a href="docs/SCREENSHOTS.md#2-coach-overview--command-center"><img src="docs/assets/screenshots/02-coach-overview-command-center.png" alt="Coach Command Center" width="100%"></a> |
-| *Editorial split-screen portal with Dark/Light theme & 4-role switcher* | *Upcoming fixtures, turnout metrics, and squad breakdown* |
+| Portal | Route | Primary Capabilities |
+| :--- | :--- | :--- |
+| **Split-Screen Sign-In** | `/` | Editorial Dark/Light portal with 4-role segmented switcher (`Admin`, `Coach`, `Scout`, `Player`) |
+| **Admin Workspace** | `/app` | Staff & player provisioning, password resets, player reassignment, CSV export, audit logs |
+| **Coach Command Center** | `/app` | Practice & match attendance, match scoring, and Trial Squad creation/editing/locking |
+| **Scouting Radar** | `/app/scout` | Real-time trial-ready athlete discovery ($\ge 75\%$ attendance & $\ge 2$ matches) + PDF export |
+| **Player Portal** | `/app` | Personal attendance, match scores, and private Trial Squad selection status (`In` / `Out`) |
 
-| Scouting Talent Radar (`/app/scout`) | Attendance Session Ledger (`/app`) |
-|:---:|:---:|
-| <a href="docs/SCREENSHOTS.md#6-scouting-radar--talent-discovery"><img src="docs/assets/screenshots/06-scouting-radar-talent.png" alt="Scouting Radar" width="100%"></a> | <a href="docs/SCREENSHOTS.md#4-training-attendance-sessions--roster"><img src="docs/assets/screenshots/04-attendance-sessions-roster.png" alt="Attendance Roster" width="100%"></a> |
-| *Real-time trial qualification radar with PDF export* | *Default-present marking, participation modes & lock* |
-
-👉 **[View the Complete 9-Screen Visual Tour in docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)**
+👉 **[View the Visual Tour in docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)**
 
 ---
 
