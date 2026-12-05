@@ -8955,31 +8955,29 @@ function openRenameTrialSquadModal(squadId, currentName) {
         </div>
     `;
     openModal('Rename Trial Squad', bodyHtml, [
-        { text: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', onClick: closeModal },
-        {
-            text: 'Save Name',
-            class: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold',
-            onClick: async () => {
-                const input = document.getElementById('modal-ts-rename-input');
-                const newName = input ? input.value.trim() : '';
-                if (!newName) {
-                    showToast('Squad name cannot be empty', 'error');
-                    return;
-                }
-                try {
-                    await api(`/api/trial-squads/${squadId}`, {
-                        method: 'PATCH',
-                        body: JSON.stringify({ name: newName })
-                    });
-                    closeModal();
-                    showToast('Squad renamed successfully', 'success');
-                    await loadCoachTrialSquadsList();
-                } catch (err) {
-                    showToast(err.message || 'Failed to rename squad', 'error');
-                }
-            }
-        }
+        { label: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', action: 'closeModal()' },
+        { label: 'Save Name', class: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold', action: `submitRenameTrialSquad('${squadId}')` }
     ]);
+}
+
+async function submitRenameTrialSquad(squadId) {
+    const input = document.getElementById('modal-ts-rename-input');
+    const newName = input ? input.value.trim() : '';
+    if (!newName) {
+        showToast('Squad name cannot be empty', 'error');
+        return;
+    }
+    try {
+        await api(`/api/trial-squads/${squadId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ name: newName })
+        });
+        closeModal();
+        showToast('Squad renamed successfully', 'success');
+        await loadCoachTrialSquadsList();
+    } catch (err) {
+        showToast(err.message || 'Failed to rename squad', 'error');
+    }
 }
 
 function confirmLockTrialSquadModal(squadId, squadName) {
@@ -8989,22 +8987,20 @@ function confirmLockTrialSquadModal(squadId, squadName) {
         </p>
     `;
     openModal('Confirm Squad Lock', bodyHtml, [
-        { text: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', onClick: closeModal },
-        {
-            text: 'Lock Squad',
-            class: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold',
-            onClick: async () => {
-                try {
-                    await api(`/api/trial-squads/${squadId}/lock`, { method: 'POST' });
-                    closeModal();
-                    showToast('Trial squad locked!', 'success');
-                    await loadCoachTrialSquadsList();
-                } catch (err) {
-                    showToast(err.message || 'Failed to lock squad', 'error');
-                }
-            }
-        }
+        { label: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', action: 'closeModal()' },
+        { label: 'Lock Squad', class: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold', action: `submitLockTrialSquad('${squadId}')` }
     ]);
+}
+
+async function submitLockTrialSquad(squadId) {
+    try {
+        await api(`/api/trial-squads/${squadId}/lock`, { method: 'POST' });
+        closeModal();
+        showToast('Trial squad locked!', 'success');
+        await loadCoachTrialSquadsList();
+    } catch (err) {
+        showToast(err.message || 'Failed to lock squad', 'error');
+    }
 }
 
 async function loadPlayerTrialSquads() {
