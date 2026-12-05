@@ -1420,6 +1420,63 @@
 
                     </div>
 
+                    <!-- ================= COACH TRIAL SQUAD VIEW ================= -->
+                    <div id="view-coach-trial-squad" class="page space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">Trial Squads</h2>
+                                <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 font-medium">Select sport and date to rank Ready athletes by sport-specific average score and lock trial squads</p>
+                            </div>
+                        </div>
+
+                        <!-- Selection & Creation Controls -->
+                        <div class="desk-card p-6 rounded-2xl space-y-5 shadow-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                                <div>
+                                    <label for="ts-sport" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Sport</label>
+                                    <select id="ts-sport" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                        <option value="Football">Football</option>
+                                        <option value="Cricket">Cricket</option>
+                                        <option value="Basketball">Basketball</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="ts-date" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Date</label>
+                                    <input id="ts-date" type="date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100" />
+                                </div>
+                                <div>
+                                    <label for="ts-name" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Squad Name</label>
+                                    <input id="ts-name" type="text" placeholder="e.g. Regional Trials Squad" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100" />
+                                </div>
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="loadTrialSquadCandidates()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-sm transition-all cursor-pointer">
+                                        Load Candidates
+                                    </button>
+                                    <button type="button" id="ts-create-btn" onclick="createTrialSquad()" class="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-all cursor-pointer">
+                                        Create Squad
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="ts-candidates-meta" class="flex flex-wrap items-center gap-3 text-xs font-bold"></div>
+
+                            <div id="ts-candidates-container" class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                                <div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Select a sport and date, then click Load Candidates to view eligible Ready players.</div>
+                            </div>
+                        </div>
+
+                        <!-- Existing Squads List -->
+                        <div class="desk-card p-6 rounded-2xl space-y-4 shadow-xs">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Saved Trial Squads</h3>
+                                <button type="button" onclick="loadCoachTrialSquadsList()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Refresh</button>
+                            </div>
+                            <div id="ts-squads-list" class="space-y-4">
+                                <div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">Loading squads...</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- ================= SCOUT VIEW ================= -->
                     <div id="view-scout" class="page space-y-6">
                         <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -1767,6 +1824,16 @@
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+
+                    <div id="view-player-trial-squad" class="page space-y-6">
+                        <div class="mb-6">
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">My Trial Squads</h2>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 font-medium">Your personal Trial Squad selection results and sport-specific average scores</p>
+                        </div>
+                        <div id="player-trial-squad-list" class="space-y-4">
+                            <div class="desk-card p-8 rounded-2xl text-center text-sm text-slate-500 dark:text-slate-400">Loading your Trial Squad results...</div>
                         </div>
                     </div>
 

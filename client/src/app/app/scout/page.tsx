@@ -16,8 +16,28 @@ function getPlayerInitials(name?: string): string {
     : parts[0].slice(0, 2).toUpperCase();
 }
 
+interface ScoutTrialSquad {
+  _id: string;
+  name: string;
+  sport: string;
+  dateKey: string;
+  isShort: boolean;
+  locked: boolean;
+  selectedPlayers: Array<{
+    player: string;
+    playerId?: string;
+    name: string;
+    sport: string;
+    averageScore: number | null;
+    attendanceRate: number;
+    matchesPlayed: number;
+    rank: number;
+  }>;
+}
+
 export default function ScoutRadarPage() {
   const [players, setPlayers] = useState<ReadyPlayer[]>([]);
+  const [trialSquads, setTrialSquads] = useState<ScoutTrialSquad[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
@@ -37,13 +57,16 @@ export default function ScoutRadarPage() {
         return;
       }
 
-      const res = await fetch('/api/scout/ready', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const [res, squadsRes] = await Promise.all([
+        fetch('/api/scout/ready', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch('/api/trial-squads', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
 
-      if (res.status === 401) {
+      if (res.status === 401 || squadsRes.status === 401) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         window.location.href = '/';
@@ -57,6 +80,11 @@ export default function ScoutRadarPage() {
 
       const data = await res.json();
       setPlayers(Array.isArray(data) ? data : []);
+
+      if (squadsRes.ok) {
+        const squadsData = await squadsRes.json().catch(() => []);
+        setTrialSquads(Array.isArray(squadsData) ? squadsData : []);
+      }
     } catch (err: any) {
       setError(err.message || 'Cannot fetch scout evaluations. Check your connection and try again.');
     } finally {
@@ -411,6 +439,112 @@ export default function ScoutRadarPage() {
             </>
           )}
         </div>
+
+        {/* Trial Squads Section (Read-Only for Scout) */}
+        <section style={{ marginTop: '32px' }}>
+          <div className="scout-header-row" style={{ marginBottom: '16px' }}>
+            <div>
+              <h2 className="scout-heading" style={{ fontSize: '1.35rem' }}>Trial Squads</h2>
+              <p className="scout-description">
+                Selected Ready athletes and sport-specific averages across coach Trial Squads
+              </p>
+            </div>
+          </div>
+
+          <div className="scout-card">
+            {loading ? (
+              <div className="scout-loading-state">
+                <div className="scout-spinner" />
+                <span className="scout-state-text">Loading Trial Squads...</span>
+              </div>
+            ) : trialSquads.length === 0 ? (
+              <div className="scout-empty-state">
+                <p className="scout-state-text">No Trial Squads have been created yet.</p>
+              </div>
+            ) : (
+              <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {trialSquads.map(squad => (
+                  <div
+                    key={squad._id}
+                    style={{
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      borderRadius: '12px',
+                      padding: '16px',
+                      background: 'rgba(15, 23, 42, 0.45)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '8px',
+                        marginBottom: '12px',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '1rem', color: '#F8FAFC' }}>{squad.name}</div>
+                        <div style={{ fontSize: '0.8rem', color: '#94A3B8' }}>
+                          {squad.sport} &bull; {squad.dateKey}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        {squad.isShort && (
+                          <span
+                            style={{
+                              padding: '3px 10px',
+                              borderRadius: '999px',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              background: 'rgba(245, 158, 11, 0.15)',
+                              color: '#FBBF24',
+                              border: '1px solid rgba(245, 158, 11, 0.3)',
+                            }}
+                          >
+                            Short
+                          </span>
+                        )}
+                        <span className="scout-status-pill">
+                          <span>{squad.locked ? 'Locked' : 'Unlocked'}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="scout-table-wrapper">
+                      <table className="scout-table">
+                        <thead>
+                          <tr>
+                            <th>Rank</th>
+                            <th>Player</th>
+                            <th>Attendance</th>
+                            <th>Matches</th>
+                            <th style={{ textAlign: 'right' }}>Sport Avg Score</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(squad.selectedPlayers || []).map(sp => (
+                            <tr key={sp.player}>
+                              <td>#{sp.rank}</td>
+                              <td>
+                                <span className="scout-player-name">{sp.name}</span>
+                              </td>
+                              <td>{sp.attendanceRate}%</td>
+                              <td>{sp.matchesPlayed}</td>
+                              <td style={{ textAlign: 'right', fontWeight: 700, color: '#10B981' }}>
+                                {sp.averageScore !== null && sp.averageScore !== undefined ? sp.averageScore : 'No Score'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
       </main>
     </div>
   );

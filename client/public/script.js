@@ -167,6 +167,7 @@ const roles = {
         { id: 'coach-players', name: 'Players Directory', icon: 'users' },
         { id: 'coach-sessions', name: 'Attendance Sessions', icon: 'check-square' },
         { id: 'coach-matches', name: 'Matches & Calendar', icon: 'swords' },
+        { id: 'coach-trial-squad', name: 'Trial Squad', icon: 'award' },
         { id: 'admin-registration', name: 'Add Player', icon: 'user-plus' }
     ],
     scout: [
@@ -176,7 +177,8 @@ const roles = {
         { id: 'player-overview', name: 'My Dashboard', icon: 'layout-dashboard' },
         { id: 'player-profile', name: 'My Profile', icon: 'user' },
         { id: 'player-attendance', name: 'My Attendance', icon: 'check-square' },
-        { id: 'player-matches', name: 'My Matches', icon: 'swords' }
+        { id: 'player-matches', name: 'My Matches', icon: 'swords' },
+        { id: 'player-trial-squad', name: 'Trial Squad', icon: 'award' }
     ]
 };
 
@@ -378,10 +380,12 @@ async function switchPage(targetId) {
         if (targetId === 'coach-players') await loadCoachPlayers();
         if (targetId === 'coach-sessions') await loadSessions();
         if (targetId === 'coach-matches') await loadMatchData();
+        if (targetId === 'coach-trial-squad') await loadCoachTrialSquadPage();
         if (targetId === 'scout') await loadScoutPlayers();
         if (targetId === 'player-overview' || targetId === 'player-profile') await loadPlayerData();
         if (targetId === 'player-attendance') await loadPlayerAttendancePage();
         if (targetId === 'player-matches') await loadPlayerMatches();
+        if (targetId === 'player-trial-squad') await loadPlayerTrialSquads();
     } catch (err) {
         console.warn(`[Navigation] Error loading data for ${targetId}:`, err);
     }
@@ -8727,3 +8731,330 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideLoadingSplash();
     }
 });
+
+
+// ── TRIAL SQUAD MANAGEMENT (COACH & PLAYER) ──────────────────────────────────
+function getIstTodayKey() {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date());
+}
+
+function escapeHtmlSafe(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+async function loadCoachTrialSquadPage() {
+    const dateInput = document.getElementById('ts-date');
+    if (dateInput && !dateInput.value) {
+        dateInput.value = getIstTodayKey();
+    }
+    await Promise.all([loadTrialSquadCandidates(), loadCoachTrialSquadsList()]);
+}
+
+async function loadTrialSquadCandidates() {
+    const sportEl = document.getElementById('ts-sport');
+    const dateEl = document.getElementById('ts-date');
+    const metaEl = document.getElementById('ts-candidates-meta');
+    const container = document.getElementById('ts-candidates-container');
+    if (!sportEl || !dateEl || !container) return;
+
+    const sport = sportEl.value;
+    const date = dateEl.value || getIstTodayKey();
+    if (!dateEl.value) dateEl.value = date;
+
+    container.innerHTML = '<div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Loading eligible Ready candidates...</div>';
+    if (metaEl) metaEl.innerHTML = '';
+
+    try {
+        const data = await api(`/api/trial-squads/candidates?sport=${encodeURIComponent(sport)}&date=${encodeURIComponent(date)}`);
+        const candidates = Array.isArray(data.candidates) ? data.candidates : [];
+
+        if (metaEl) {
+            const shortBadge = data.isShort
+                ? '<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">Short (&lt;5 selected)</span>'
+                : '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">Full Squad (5 selected)</span>';
+            metaEl.innerHTML = `
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${candidates.length} Eligible Ready</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">${data.selectedCount || 0} Selected (In)</span>
+                ${candidates.length > 0 ? shortBadge : ''}
+            `;
+        }
+
+        if (candidates.length === 0) {
+            container.innerHTML = `
+                <div class="p-8 text-center space-y-2">
+                    <p class="text-sm font-bold text-slate-700 dark:text-slate-200">No eligible Ready players for ${escapeHtmlSafe(sport)}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Players must have at least 75% saved attendance and 2 valid completed matches to qualify.</p>
+                </div>
+            `;
+            return;
+        }
+
+        const rows = candidates.map(c => {
+            const avgText = c.averageScore !== null && c.averageScore !== undefined ? `${c.averageScore}` : 'No Score';
+            const statusBadge = c.status === 'in'
+                ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Selected (In)</span>'
+                : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Out</span>';
+            const conflictNote = c.alreadyAssignedOnDate
+                ? '<span class="ml-2 px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[11px] font-bold">Assigned on date</span>'
+                : '';
+            return `
+                <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td class="py-3 px-4 font-bold text-slate-700 dark:text-slate-200">#${c.rank}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-bold text-slate-900 dark:text-white">${escapeHtmlSafe(c.name)}${conflictNote}</div>
+                        <div class="text-xs font-mono text-slate-500 dark:text-slate-400">${escapeHtmlSafe(c.playerId || '')}</div>
+                    </td>
+                    <td class="py-3 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300">${c.attendanceRate}%</td>
+                    <td class="py-3 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300">${c.matchesPlayed}</td>
+                    <td class="py-3 px-4 text-sm font-extrabold text-brand-600 dark:text-emerald-400">${escapeHtmlSafe(avgText)}</td>
+                    <td class="py-3 px-4 text-right">${statusBadge}</td>
+                </tr>
+            `;
+        }).join('');
+
+        container.innerHTML = `
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900/70 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <tr>
+                        <th class="py-3 px-4">Rank</th>
+                        <th class="py-3 px-4">Player</th>
+                        <th class="py-3 px-4">Attendance</th>
+                        <th class="py-3 px-4">Valid Matches</th>
+                        <th class="py-3 px-4">Sport Avg Score</th>
+                        <th class="py-3 px-4 text-right">Selection</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800/80">${rows}</tbody>
+            </table>
+        `;
+    } catch (err) {
+        container.innerHTML = `<div class="p-6 text-center text-sm font-semibold text-rose-600 dark:text-rose-400">${escapeHtmlSafe(err.message || 'Failed to load candidates')}</div>`;
+    }
+}
+
+async function createTrialSquad() {
+    const sportEl = document.getElementById('ts-sport');
+    const dateEl = document.getElementById('ts-date');
+    const nameEl = document.getElementById('ts-name');
+    const btn = document.getElementById('ts-create-btn');
+    if (!sportEl || !dateEl) return;
+
+    const sport = sportEl.value;
+    const date = dateEl.value || getIstTodayKey();
+    const name = nameEl ? nameEl.value.trim() : '';
+
+    if (btn) btn.disabled = true;
+    try {
+        await api('/api/trial-squads', {
+            method: 'POST',
+            body: JSON.stringify({ sport, date, name })
+        });
+        if (nameEl) nameEl.value = '';
+        showToast('Trial squad created successfully!', 'success');
+        await Promise.all([loadTrialSquadCandidates(), loadCoachTrialSquadsList()]);
+    } catch (err) {
+        showToast(err.message || 'Could not create trial squad', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function loadCoachTrialSquadsList() {
+    const container = document.getElementById('ts-squads-list');
+    if (!container) return;
+
+    try {
+        const squads = await api('/api/trial-squads');
+        if (!Array.isArray(squads) || squads.length === 0) {
+            container.innerHTML = '<div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">No Trial Squads created yet.</div>';
+            return;
+        }
+
+        container.innerHTML = squads.map(s => {
+            const shortBadge = s.isShort
+                ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">Short</span>'
+                : '';
+            const lockBadge = s.locked
+                ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Locked</span>'
+                : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Unlocked</span>';
+            const actions = s.locked
+                ? ''
+                : `
+                    <button type="button" onclick="openRenameTrialSquadModal('${s._id}', '${escapeHtmlSafe(s.name)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Rename</button>
+                    <button type="button" onclick="confirmLockTrialSquadModal('${s._id}', '${escapeHtmlSafe(s.name)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white cursor-pointer">Lock Squad</button>
+                `;
+
+            const candidateRows = (s.candidates || []).map(c => {
+                const avgText = c.averageScore !== null && c.averageScore !== undefined ? `${c.averageScore}` : 'No Score';
+                const statusBadge = c.status === 'in'
+                    ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">In</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Out</span>';
+                return `
+                    <tr class="border-t border-slate-200/70 dark:border-slate-800/70">
+                        <td class="py-2 px-3 font-bold">#${c.rank}</td>
+                        <td class="py-2 px-3 font-semibold text-slate-900 dark:text-white">${escapeHtmlSafe(c.name)} <span class="text-xs font-mono text-slate-400">${escapeHtmlSafe(c.playerId || '')}</span></td>
+                        <td class="py-2 px-3">${c.attendanceRate}%</td>
+                        <td class="py-2 px-3">${c.matchesPlayed}</td>
+                        <td class="py-2 px-3 font-bold">${escapeHtmlSafe(avgText)}</td>
+                        <td class="py-2 px-3 text-right">${statusBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 class="text-base font-extrabold text-slate-900 dark:text-white">${escapeHtmlSafe(s.name)}</h4>
+                                ${lockBadge}
+                                ${shortBadge}
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">${escapeHtmlSafe(s.sport)} • ${escapeHtmlSafe(s.dateKey)} • ${(s.candidates || []).filter(c => c.status === 'in').length} Selected / ${(s.candidates || []).length} Eligible</p>
+                        </div>
+                        <div class="flex items-center gap-2">${actions}</div>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800/80">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase">
+                                <tr>
+                                    <th class="py-2 px-3">Rank</th>
+                                    <th class="py-2 px-3">Player</th>
+                                    <th class="py-2 px-3">Att %</th>
+                                    <th class="py-2 px-3">Matches</th>
+                                    <th class="py-2 px-3">Avg Score</th>
+                                    <th class="py-2 px-3 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>${candidateRows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        container.innerHTML = `<div class="p-6 text-center text-sm text-rose-600 dark:text-rose-400">${escapeHtmlSafe(err.message || 'Failed to load squads')}</div>`;
+    }
+}
+
+function openRenameTrialSquadModal(squadId, currentName) {
+    const bodyHtml = `
+        <div class="space-y-3">
+            <label for="modal-ts-rename-input" class="block text-xs font-bold text-slate-500 uppercase tracking-wider">New Squad Name</label>
+            <input id="modal-ts-rename-input" type="text" value="${escapeHtmlSafe(currentName)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white" />
+        </div>
+    `;
+    openModal('Rename Trial Squad', bodyHtml, [
+        { text: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', onClick: closeModal },
+        {
+            text: 'Save Name',
+            class: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold',
+            onClick: async () => {
+                const input = document.getElementById('modal-ts-rename-input');
+                const newName = input ? input.value.trim() : '';
+                if (!newName) {
+                    showToast('Squad name cannot be empty', 'error');
+                    return;
+                }
+                try {
+                    await api(`/api/trial-squads/${squadId}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ name: newName })
+                    });
+                    closeModal();
+                    showToast('Squad renamed successfully', 'success');
+                    await loadCoachTrialSquadsList();
+                } catch (err) {
+                    showToast(err.message || 'Failed to rename squad', 'error');
+                }
+            }
+        }
+    ]);
+}
+
+function confirmLockTrialSquadModal(squadId, squadName) {
+    const bodyHtml = `
+        <p class="text-sm text-slate-600 dark:text-slate-300">
+            Locking <strong>${escapeHtmlSafe(squadName)}</strong> permanently freezes its name, membership, ranking, and sport average snapshot. This cannot be undone.
+        </p>
+    `;
+    openModal('Confirm Squad Lock', bodyHtml, [
+        { text: 'Cancel', class: 'px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold', onClick: closeModal },
+        {
+            text: 'Lock Squad',
+            class: 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold',
+            onClick: async () => {
+                try {
+                    await api(`/api/trial-squads/${squadId}/lock`, { method: 'POST' });
+                    closeModal();
+                    showToast('Trial squad locked!', 'success');
+                    await loadCoachTrialSquadsList();
+                } catch (err) {
+                    showToast(err.message || 'Failed to lock squad', 'error');
+                }
+            }
+        }
+    ]);
+}
+
+async function loadPlayerTrialSquads() {
+    const container = document.getElementById('player-trial-squad-list');
+    if (!container) return;
+
+    container.innerHTML = '<div class="desk-card p-8 rounded-2xl text-center text-sm text-slate-500 dark:text-slate-400">Loading your Trial Squad results...</div>';
+
+    try {
+        const squads = await api('/api/trial-squads');
+        if (!Array.isArray(squads) || squads.length === 0) {
+            container.innerHTML = `
+                <div class="desk-card p-8 rounded-2xl text-center space-y-2">
+                    <p class="text-base font-bold text-slate-800 dark:text-white">No Trial Squad Results Yet</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">You have not been evaluated in any Trial Squad yet.</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = squads.map(s => {
+            const res = s.myResult || {};
+            const isIn = res.status === 'in';
+            const statusPill = isIn
+                ? '<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Selected (In)</span>'
+                : '<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Out</span>';
+            const avgText = res.averageScore !== null && res.averageScore !== undefined ? `${res.averageScore}` : 'No Score';
+            return `
+                <div class="desk-card p-6 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2.5">
+                            <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">${escapeHtmlSafe(s.name)}</h3>
+                            ${statusPill}
+                        </div>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">${escapeHtmlSafe(s.sport)} • ${escapeHtmlSafe(s.dateKey)}</p>
+                    </div>
+                    <div class="flex items-center gap-6 text-right">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Sport Avg Score</div>
+                            <div class="text-lg font-extrabold text-brand-600 dark:text-emerald-400">${escapeHtmlSafe(avgText)}</div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Rank</div>
+                            <div class="text-lg font-extrabold text-slate-800 dark:text-slate-100">#${res.rank || '-'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        container.innerHTML = `<div class="desk-card p-6 rounded-2xl text-center text-sm text-rose-600 dark:text-rose-400">${escapeHtmlSafe(err.message || 'Failed to load Trial Squad results')}</div>`;
+    }
+}
