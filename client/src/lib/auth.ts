@@ -74,52 +74,50 @@ export async function authenticateRequest(
 
   await connectToDatabase();
 
-  // Revoke access immediately if player account or profile was permanently deleted, or if password change is pending
-  if (payload.role === 'player') {
-    try {
-      const userDoc = await User.findById(payload.id);
-      if (!userDoc) {
+  // Revoke access immediately if user account was deleted, or if password change is pending (all roles)
+  try {
+    const userDoc = await User.findById(payload.id);
+    if (!userDoc) {
+      return {
+        errorResponse: NextResponse.json({ error: 'Account has been removed' }, { status: 401 }),
+      };
+    }
+
+    // Check authoritative database value for mandatory password change
+    if (userDoc.mustChangePassword) {
+      const url = new URL(req.url);
+      const urlPath = url.pathname;
+      const isExempt =
+        urlPath.startsWith('/api/auth/change-password') || urlPath.startsWith('/api/auth/me');
+      if (!isExempt) {
         return {
-          errorResponse: NextResponse.json({ error: 'Account has been removed' }, { status: 401 }),
+          errorResponse: NextResponse.json(
+            {
+              error: 'Password change required before accessing portal features',
+              mustChangePassword: true,
+            },
+            { status: 403 }
+          ),
         };
       }
+    }
 
-      // Check authoritative database value for mandatory password change
-      if (userDoc.mustChangePassword) {
-        const url = new URL(req.url);
-        const urlPath = url.pathname;
-        const isExempt =
-          urlPath.startsWith('/api/auth/change-password') || urlPath.startsWith('/api/auth/me');
-        if (!isExempt) {
-          return {
-            errorResponse: NextResponse.json(
-              {
-                error: 'Password change required before accessing portal features',
-                mustChangePassword: true,
-              },
-              { status: 403 }
-            ),
-          };
-        }
-      }
-
-      if (payload.playerId) {
-        const playerDoc = await Player.findById(payload.playerId);
-        if (!playerDoc) {
-          return {
-            errorResponse: NextResponse.json(
-              { error: 'Player profile has been removed' },
-              { status: 401 }
-            ),
-          };
-        }
-      }
-    } catch (e: any) {
-      if (e?.message && e.message.includes('Cast to ObjectId')) {
+    if (payload.role === 'player' && payload.playerId) {
+      const playerDoc = await Player.findById(payload.playerId);
+      if (!playerDoc) {
         return {
-          errorResponse: NextResponse.json({ error: 'Invalid account' }, { status: 401 }),
+          errorResponse: NextResponse.json(
+            { error: 'Player profile has been removed' },
+            { status: 401 }
+          ),
         };
       }
+    }
+  } catch (e: any) {
+    if (e?.message && e.message.includes('Cast to ObjectId')) {
+      return {
+        errorResponse: NextResponse.json({ error: 'Invalid account' }, { status: 401 }),
+      };
     }
   }
 

@@ -277,7 +277,7 @@ test('STAFF VALIDATION - DELETE blocks removing a coach who has assigned players
     if (id.toString() === coachId) {
       return { _id: coachId, role: 'coach', name: 'Busy Coach', username: 'busy.coach' };
     }
-    return null;
+    return { _id: id.toString(), role: 'admin', mustChangePassword: false };
   };
 
   Player.countDocuments = async (query: any) => {

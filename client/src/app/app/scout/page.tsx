@@ -45,6 +45,10 @@ export default function ScoutRadarPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwSaving, setPwSaving] = useState(false);
 
   const fetchReadyPlayers = useCallback(async () => {
     try {
@@ -75,6 +79,10 @@ export default function ScoutRadarPage() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => null);
+        if (res.status === 403 && data?.mustChangePassword) {
+          setMustChangePassword(true);
+          return;
+        }
         throw new Error((data && data.error) || `Server returned ${res.status}`);
       }
 
@@ -215,6 +223,75 @@ export default function ScoutRadarPage() {
 
       {/* Main Content Area */}
       <main className="scout-container">
+        {mustChangePassword && (
+          <div className="scout-card" style={{ padding: '24px', marginBottom: '24px' }}>
+            <h2 className="scout-heading" style={{ fontSize: '1.25rem', marginBottom: '8px' }}>
+              Password Change Required
+            </h2>
+            <p className="scout-description" style={{ marginBottom: '16px' }}>
+              You must set a new password before accessing the Scout portal.
+            </p>
+            {pwError && (
+              <div className="scout-error-banner" style={{ marginBottom: '12px' }}>
+                {pwError}
+              </div>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setPwError(null);
+                if (!newPassword || newPassword.trim().length < 6) {
+                  setPwError('New password must be at least 6 characters.');
+                  return;
+                }
+                setPwSaving(true);
+                try {
+                  const token = localStorage.getItem('token');
+                  const r = await fetch('/api/auth/change-password', {
+                    method: 'PATCH',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ newPassword: newPassword.trim() }),
+                  });
+                  const d = await r.json().catch(() => null);
+                  if (!r.ok) throw new Error(d?.error || 'Failed to update password');
+                  localStorage.setItem('token', d.token);
+                  localStorage.setItem('user', JSON.stringify(d.user));
+                  setMustChangePassword(false);
+                  setNewPassword('');
+                  fetchReadyPlayers();
+                } catch (err: any) {
+                  setPwError(err.message || 'Failed to update password');
+                } finally {
+                  setPwSaving(false);
+                }
+              }}
+              style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}
+            >
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min 6 chars)"
+                style={{
+                  background: 'rgba(30, 41, 59, 0.8)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  borderRadius: '8px',
+                  color: '#F8FAFC',
+                  padding: '8px 12px',
+                  fontSize: '0.875rem',
+                  minWidth: '240px',
+                }}
+                required
+              />
+              <button type="submit" disabled={pwSaving} className="scout-export-btn">
+                {pwSaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+          </div>
+        )}
         {/* Page Header */}
         <div className="scout-header-row">
           <div>

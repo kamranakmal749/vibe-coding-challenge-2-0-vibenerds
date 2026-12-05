@@ -221,7 +221,7 @@ async function handleFormLogin(e) {
         renderAppForUser(currentUser.role, currentUser);
         showToast(`Welcome back, ${currentUser.name}!`, 'success');
 
-        if (currentUser.role === 'player' && currentUser.mustChangePassword) {
+        if (currentUser.mustChangePassword) {
             openMandatoryPasswordChangeModal();
         }
     } catch (err) {
@@ -8701,7 +8701,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Render immediately with cached profile for instantaneous display
         renderAppForUser(currentUser.role, currentUser);
-        if (currentUser.role === 'player' && currentUser.mustChangePassword) {
+        if (currentUser.mustChangePassword) {
             openMandatoryPasswordChangeModal();
         }
 
