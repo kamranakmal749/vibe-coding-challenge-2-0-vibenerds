@@ -80,14 +80,6 @@ html.dark, html.dark body {
   opacity: 1;
 }
 
-html.dark .showcase-img-dusk {
-  opacity: 1;
-}
-
-html.dark .showcase-img-morning {
-  opacity: 0;
-}
-
 .showcase-scrim {
   position: absolute;
   inset: 0;
