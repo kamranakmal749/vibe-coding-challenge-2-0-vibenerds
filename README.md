@@ -60,10 +60,10 @@ Developed with Next.js 15 App Router, React 19, TypeScript, and MongoDB Atlas, M
 
 ## 📸 Interface Showcase
 
-| Role-Segmented Login (`/`) | Coach Command Center (`/app`) |
+| Role-Segmented Split-Screen Login (`/`) | Coach Command Center (`/app`) |
 |:---:|:---:|
 | <a href="docs/SCREENSHOTS.md#1-role-segmented-authentication"><img src="docs/assets/screenshots/01-landing-role-login.png" alt="Login Portal" width="100%"></a> | <a href="docs/SCREENSHOTS.md#2-coach-overview--command-center"><img src="docs/assets/screenshots/02-coach-overview-command-center.png" alt="Coach Command Center" width="100%"></a> |
-| *Segmented 4-role switcher with 1-click test credentials* | *Upcoming fixtures, turnout metrics, and squad breakdown* |
+| *Editorial split-screen portal with Dark/Light theme & 4-role switcher* | *Upcoming fixtures, turnout metrics, and squad breakdown* |
 
 | Scouting Talent Radar (`/app/scout`) | Attendance Session Ledger (`/app`) |
 |:---:|:---:|
@@ -76,7 +76,7 @@ Developed with Next.js 15 App Router, React 19, TypeScript, and MongoDB Atlas, M
 
 ## 🔑 Access & Roles
 
-The live deployment at **[https://maidandesk.vercel.app](https://maidandesk.vercel.app)** starts with a clean player database. Administrators can provision staff accounts and register athletes through the portal.
+The live deployment at **[https://maidandesk.vercel.app](https://maidandesk.vercel.app)** supports four independent roles (**Admin**, **Coach**, **Scout**, and **Player**). Evaluation credentials for judging are documented in **[docs/JUDGE_CREDENTIALS.md](docs/JUDGE_CREDENTIALS.md)**.
 
 | Segment Tab | Role | Target Portal | Core Permissions & Focus |
 |:---:|:---:|:---|:---|
