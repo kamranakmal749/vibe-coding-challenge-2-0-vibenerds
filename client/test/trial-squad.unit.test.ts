@@ -215,8 +215,12 @@ TrialSquad.findByIdAndDelete = async (id: string) => {
 
 TrialSquadAssignment.find = (filter: any = {}) => {
   const pids = filter.player?.$in ? filter.player.$in.map(String) : null;
+  const excludeSquad = filter.squad?.$ne ? String(filter.squad.$ne) : null;
   const matched = memAssignments.filter(
-    (a) => (!pids || pids.includes(String(a.player))) && (!filter.dateKey || a.dateKey === filter.dateKey)
+    (a) =>
+      (!pids || pids.includes(String(a.player))) &&
+      (!filter.dateKey || a.dateKey === filter.dateKey) &&
+      (!excludeSquad || String(a.squad) !== excludeSquad)
   );
   return makeQuery(matched);
 };
