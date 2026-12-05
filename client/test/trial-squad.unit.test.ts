@@ -627,3 +627,84 @@ test('Role isolation: Scout sees selected only and cannot mutate; Player sees ow
   assert.equal(otherGet.status, 200);
   assert.deepEqual(await otherGet.json(), []);
 });
+
+test('Membership editing: Coach can replace player before lock; rejects Not Ready, >5, and locked', async () => {
+  resetMemStore();
+  const players = seedReadyPlayers('Cricket', [18, 16, 14, 12, 10, 8]);
+
+  const createRes = await createSquad(
+    makeRequest('http://localhost/api/trial-squads', {
+      method: 'POST',
+      token: coachToken,
+      body: { sport: 'Cricket', date: '2026-12-09', name: 'Editable Squad' },
+    })
+  );
+  assert.equal(createRes.status, 201);
+  const squad = await createRes.json();
+
+  // Replace 5th player with 6th Ready player
+  const newSelection = [
+    String(players[0]._id),
+    String(players[1]._id),
+    String(players[2]._id),
+    String(players[3]._id),
+    String(players[5]._id),
+  ];
+  const editRes = await patchSquadMembers(
+    makeRequest(`http://localhost/api/trial-squads/${squad._id}/members`, {
+      method: 'PATCH',
+      token: coachToken,
+      body: { selectedPlayerIds: newSelection },
+    }),
+    { params: Promise.resolve({ id: String(squad._id) }) }
+  );
+  assert.equal(editRes.status, 200);
+  const updated = await editRes.json();
+  assert.equal(updated.selectedPlayerIds.length, 5);
+  const p6Entry = updated.candidates.find((c: any) => String(c.player) === String(players[5]._id));
+  const p5Entry = updated.candidates.find((c: any) => String(c.player) === String(players[4]._id));
+  assert.equal(p6Entry.status, 'in');
+  assert.equal(p5Entry.status, 'out');
+
+  // Reject Not Ready / unknown player (422)
+  const badRes = await patchSquadMembers(
+    makeRequest(`http://localhost/api/trial-squads/${squad._id}/members`, {
+      method: 'PATCH',
+      token: coachToken,
+      body: { selectedPlayerIds: [...newSelection.slice(0, 4), new mongoose.Types.ObjectId().toString()] },
+    }),
+    { params: Promise.resolve({ id: String(squad._id) }) }
+  );
+  assert.equal(badRes.status, 422);
+
+  // Reject >5 players (400/422)
+  const overRes = await patchSquadMembers(
+    makeRequest(`http://localhost/api/trial-squads/${squad._id}/members`, {
+      method: 'PATCH',
+      token: coachToken,
+      body: { selectedPlayerIds: players.map((p) => String(p._id)) },
+    }),
+    { params: Promise.resolve({ id: String(squad._id) }) }
+  );
+  assert.equal(overRes.status, 400);
+
+  // Lock squad and verify membership edit is rejected (409)
+  const lockRes = await lockSquad(
+    makeRequest(`http://localhost/api/trial-squads/${squad._id}/lock`, {
+      method: 'POST',
+      token: coachToken,
+    }),
+    { params: Promise.resolve({ id: String(squad._id) }) }
+  );
+  assert.equal(lockRes.status, 200);
+
+  const postLockEdit = await patchSquadMembers(
+    makeRequest(`http://localhost/api/trial-squads/${squad._id}/members`, {
+      method: 'PATCH',
+      token: coachToken,
+      body: { selectedPlayerIds: newSelection },
+    }),
+    { params: Promise.resolve({ id: String(squad._id) }) }
+  );
+  assert.equal(postLockEdit.status, 409);
+});
