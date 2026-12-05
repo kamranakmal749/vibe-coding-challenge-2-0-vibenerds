@@ -52,9 +52,9 @@ const ROLES: RoleConfig[] = [
     title: 'Player Sign In',
     subtitle: 'Athlete portal',
     usernameLabel: 'Student ID or Email',
-    usernamePlaceholder: 'e.g. md260001 or email',
-    testUser: 'md260001',
-    testPass: 'player123',
+    usernamePlaceholder: 'e.g. player ID or email',
+    testUser: '',
+    testPass: '',
   },
 ];
 
@@ -359,16 +359,18 @@ export default function LoginPage() {
             </form>
 
             {/* Fill Test Credentials Link */}
-            <div className="login-test-creds-container">
-              <button
-                type="button"
-                disabled={loading || isRedirecting}
-                onClick={fillTestCredentials}
-                className="login-test-creds-btn"
-              >
-                Fill test credentials ({currentRoleConfig.testUser} / {currentRoleConfig.testPass})
-              </button>
-            </div>
+            {currentRoleConfig.testUser && (
+              <div className="login-test-creds-container">
+                <button
+                  type="button"
+                  disabled={loading || isRedirecting}
+                  onClick={fillTestCredentials}
+                  className="login-test-creds-btn"
+                >
+                  Fill test credentials ({currentRoleConfig.testUser} / {currentRoleConfig.testPass})
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </main>
