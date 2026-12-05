@@ -166,14 +166,14 @@ html.dark .showcase-scrim {
   max-width: 28rem;
   border-radius: 12px;
   padding: 16px 20px;
-  background: rgba(7, 32, 23, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(7, 32, 23, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 html.dark .telemetry-strip {
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -294,7 +294,7 @@ html.dark .theme-toggle-pill {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  transition: all 200ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .theme-toggle-icon.active {
@@ -342,7 +342,7 @@ html.dark .role-segmented {
   letter-spacing: 0;
   color: #57534E;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .role-tab-btn:hover {

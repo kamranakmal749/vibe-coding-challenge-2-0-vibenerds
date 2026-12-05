@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ReadyPlayer,
   exportScoutRadarPdf,
@@ -43,6 +43,12 @@ export default function ScoutRadarPage() {
   const [user, setUser] = useState<any>(null);
   const [selectedSport, setSelectedSport] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 180);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
@@ -119,14 +125,20 @@ export default function ScoutRadarPage() {
     window.location.href = '/';
   }
 
-  // Filter sports
-  const sports = ['all', ...Array.from(new Set(players.map(p => p.sport).filter(Boolean)))];
+  // Filter sports (memoized)
+  const sports = useMemo(
+    () => ['all', ...Array.from(new Set(players.map(p => p.sport).filter(Boolean)))],
+    [players]
+  );
 
-  const filteredPlayers = players.filter(p => {
-    const matchesSport = selectedSport === 'all' || p.sport.toLowerCase() === selectedSport.toLowerCase();
-    const matchesSearch = !searchQuery.trim() || p.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSport && matchesSearch;
-  });
+  const filteredPlayers = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return players.filter(p => {
+      const matchesSport = selectedSport === 'all' || p.sport.toLowerCase() === selectedSport.toLowerCase();
+      const matchesSearch = !q || p.name.toLowerCase().includes(q);
+      return matchesSport && matchesSearch;
+    });
+  }, [players, selectedSport, debouncedSearch]);
 
   const handleExportPdf = async () => {
     if (filteredPlayers.length === 0) {

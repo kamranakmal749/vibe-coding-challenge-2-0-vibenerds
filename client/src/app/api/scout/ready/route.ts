@@ -20,7 +20,11 @@ export async function GET(req: Request) {
     const enriched = await enrichPlayersBatch(allPlayers);
     const readyPlayers = enriched.filter((p: any) => p.isReady);
 
-    return NextResponse.json(readyPlayers);
+    return NextResponse.json(readyPlayers, {
+      headers: {
+        'Cache-Control': 'private, max-age=15, stale-while-revalidate=30',
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

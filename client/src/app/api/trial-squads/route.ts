@@ -67,7 +67,11 @@ export async function GET(req: Request) {
       .map((s: any) => projectSquadForRole(s, auth.user.role, auth.user.playerId, playerFallback))
       .filter(Boolean);
 
-    return NextResponse.json(projected);
+    return NextResponse.json(projected, {
+      headers: {
+        'Cache-Control': 'private, max-age=15, stale-while-revalidate=30',
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Failed to fetch trial squads' }, { status: 500 });
   }

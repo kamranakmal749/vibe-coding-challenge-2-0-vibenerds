@@ -14,37 +14,37 @@ body {
 
 /* ---------- Glassmorphism & High-Contrast Borders ---------- */
 .glass-panel {
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1.5px solid #cbd5e1;
     box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
 }
 .dark .glass-panel {
-    background: rgba(15, 23, 42, 0.78);
+    background: rgba(15, 23, 42, 0.92);
     border: 1.5px solid #334155;
     box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
 }
 
 .glass-sidebar {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border-right: 1.5px solid #cbd5e1;
 }
 .dark .glass-sidebar {
-    background: rgba(15, 23, 42, 0.88);
+    background: rgba(15, 23, 42, 0.96);
     border-right: 1.5px solid #334155;
 }
 
 .glass-header {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border-bottom: 1.5px solid #cbd5e1;
 }
 .dark .glass-header {
-    background: rgba(15, 23, 42, 0.8);
+    background: rgba(15, 23, 42, 0.94);
     border-bottom: 1.5px solid #334155;
 }
 
