@@ -21,16 +21,14 @@ export default function LoginPage() {
           <div className="showcase-scrim" aria-hidden="true" />
 
           <div className="showcase-brand">
-            <div className="showcase-logo-wrap">
-              <Image
-                src="/logo.png"
-                alt="Maidan Desk"
-                width={28}
-                height={28}
-                priority
-                className="showcase-logo"
-              />
-            </div>
+            <Image
+              src="/logo.png"
+              alt="Maidan Desk"
+              width={52}
+              height={52}
+              priority
+              className="showcase-logo"
+            />
             <span className="showcase-brand-name">Maidan Desk</span>
           </div>
 

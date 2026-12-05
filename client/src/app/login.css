@@ -107,34 +107,20 @@ html.dark .showcase-scrim {
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-}
-
-.showcase-logo-wrap {
-  height: 36px;
-  width: 36px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  gap: 14px;
 }
 
 .showcase-logo {
-  height: 100%;
-  width: 100%;
+  height: 52px;
+  width: 52px;
   object-fit: contain;
 }
 
 .showcase-brand-name {
-  font-size: 17px;
+  font-size: 22px;
   font-weight: 600;
   color: #FFFFFF;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
 }
 
 .showcase-bottom {
