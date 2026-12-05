@@ -1428,6 +1428,10 @@
                                 <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 font-medium">Select sport and date to rank Ready athletes by sport-specific average score and lock trial squads</p>
                             </div>
                         </div>
+                        <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2.5">
+                            <i data-lucide="info" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                            <span><strong>Selection rule:</strong> Top 5 Ready players (&#8805;75% attendance &amp; &#8805;2 matches) ranked by sport-specific average score. Players with <em>No Score</em> rank last. You can edit unlocked squad membership before locking.</span>
+                        </div>
 
                         <!-- Selection & Creation Controls -->
                         <div class="desk-card p-6 rounded-2xl space-y-5 shadow-xs">
@@ -1930,14 +1934,14 @@
     <script src="script.js?v=20261106-01"></script>
 
     <!-- Global Glassmorphic Modal & Toast Container -->
-    <div id="toast-container"></div>
+    <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-    <div id="app-modal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal()">
+    <div id="app-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="modal-overlay hidden" onclick="if(event.target === this) closeModal()">
         <div class="glass-panel p-6 sm:p-8 rounded-3xl max-w-xl w-full shadow-2xl relative"
             onclick="event.stopPropagation()">
             <div class="flex items-center justify-between mb-5 pb-3.5 border-b border-slate-200 dark:border-slate-800">
                 <h3 id="modal-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Dialog</h3>
-                <button onclick="closeModal()"
+                <button onclick="closeModal()" aria-label="Close dialog"
                     class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-lg cursor-pointer transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
