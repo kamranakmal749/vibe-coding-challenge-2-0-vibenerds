@@ -48,6 +48,7 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotHint, setForgotHint] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -197,7 +198,9 @@ export default function LoginPage() {
           <div className="showcase-scrim" aria-hidden="true" />
 
           <div className="showcase-brand">
-            <img src="/logo.png" alt="Maidan Desk" className="showcase-logo" />
+            <div className="showcase-logo-wrap">
+              <img src="/logo.png" alt="Maidan Desk" className="showcase-logo" />
+            </div>
             <span className="showcase-brand-name">Maidan Desk</span>
           </div>
 
@@ -207,6 +210,25 @@ export default function LoginPage() {
               <br />
               Ready for match day.
             </h1>
+            <p className="showcase-subline">
+              Player analytics, batch schedules, and scouting workflows for Dumka Sports Academy.
+            </p>
+            <div className="telemetry-strip">
+              <div className="telemetry-grid" style={{ marginTop: 0 }}>
+                <div className="telemetry-cell">
+                  <div className="telemetry-val">4 Roles</div>
+                  <div className="telemetry-lbl">Academy Portals</div>
+                </div>
+                <div className="telemetry-cell">
+                  <div className="telemetry-val">Live Nets</div>
+                  <div className="telemetry-lbl">Session Rosters</div>
+                </div>
+                <div className="telemetry-cell">
+                  <div className="telemetry-val">Match Logs</div>
+                  <div className="telemetry-lbl">Trial Readiness</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </aside>
@@ -293,9 +315,18 @@ export default function LoginPage() {
               </div>
 
               <div className="auth-field">
-                <label htmlFor="login-password" className="auth-label">
-                  Password
-                </label>
+                <div className="auth-label-row">
+                  <label htmlFor="login-password" className="auth-label">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setForgotHint((prev) => !prev)}
+                    className="auth-forgot-btn"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <div className="auth-input-wrap">
                   <input
                     id="login-password"
@@ -329,6 +360,12 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              {forgotHint && (
+                <div className="auth-info" role="status">
+                  Contact your academy Admin to issue a temporary password reset.
+                </div>
+              )}
+
               {error && (
                 <div className="auth-error" role="alert">
                   {error}
@@ -340,7 +377,22 @@ export default function LoginPage() {
                 disabled={loading || isRedirecting}
                 className="auth-submit"
               >
-                {loading ? 'Signing in...' : 'Sign in \u2192'}
+                {loading ? (
+                  <>
+                    <svg className="auth-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                    <span>Signing in...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Sign in</span>
+                    <svg className="auth-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="m12 5 7 7-7 7" />
+                    </svg>
+                  </>
+                )}
               </button>
             </form>
           </div>
