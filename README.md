@@ -50,9 +50,10 @@ Developed with Next.js 15 App Router, React 19, TypeScript, and MongoDB Atlas, M
 ### Key Capabilities at a Glance
 
 - 🏟️ **Multi-Sport Operational Hub**: Unified roster and fixture scheduling across Football, Cricket, and Basketball.
-- ⚡ **Atomic Attendance Sessions**: Fast, default-present daily attendance with per-athlete participation granularity (`practice`, `match`, `both`) and tamper-resistant session locking.
+- ⚡ **Immutable Attendance Sessions**: Fast, default-present daily attendance with per-athlete participation granularity (`practice`, `match`, `both`) and atomic session saving.
+- 🏆 **Trial Squad Selection**: Automated ranking of Ready athletes by sport-specific average match score, top-5 selection, `Short` (`< 5`) status, one-squad-per-player-per-date enforcement, and permanent squad locking.
 - 🎯 **Scouting Radar**: Automated talent discovery filtering athletes against strict quantitative criteria ($\ge 75\%$ attendance and $\ge 2$ competitive matches) with client-side PDF dossier export.
-- 🛡️ **Role-Based Governance**: Four isolated user spaces (**Admin**, **Coach**, **Scout**, **Player**) backed by HS256 JWT security and comprehensive administrative audit logging.
+- 🛡️ **Role-Based Governance**: Four isolated user spaces (**Admin**, **Coach**, **Scout**, **Player**) backed by HS256 JWT security and administrative audit logging.
 - 🔄 **Real-Time Synchronisation**: Optimistic concurrency control and version-tracked sync polling across distributed client sessions.
 
 ---
@@ -174,11 +175,12 @@ graph TD
 ```
 
 ### Architectural Highlights
-- **100% Next.js Route Handlers**: 43 modular endpoints handling authentication, athlete lifecycle, attendance records, match fixtures, and audit logs.
-- **Database Safety Guard**: The database client strictly enforces connection to the target database `academy_final`.
+- **Backend**: Next.js 15 App Router API route handlers (`client/src/app/api/`) covering authentication, admin, players, sessions, matches, scouting, sync, and Trial Squads (`/api/trial-squads/*`).
+- **Domain Services**: Centralized readiness & enrichment (`statsService.ts`) and Trial Squad ranking & role projection (`trialSquadService.ts`).
+- **Database Safety Guard**: The database client strictly enforces isolation between `academy_dev` / `academy_parity` and `academy_final`.
 - **Zero-Secret Client Bundles**: JWT secrets and database connection strings are confined strictly to server-side environments.
 - **Dynamic PDF Generation**: Client-side dynamic import of `jspdf` and `jspdf-autotable` prevents bundle bloat on non-scout pages.
-- **Legacy Preservation**: The original Express codebase is archived in [`legacy/`](legacy/) for historical reference and test parity; active maintenance scripts in [`scripts/`](scripts/) import Mongoose schemas directly from `legacy/src/models`.
+- **Legacy Preservation**: The original Express codebase is archived in [`legacy/`](legacy/) for historical reference; maintenance scripts in [`scripts/`](scripts/) import Mongoose schemas directly.
 
 ---
 
