@@ -175,38 +175,13 @@ export default function ScoutRadarPage() {
       <header className="scout-navbar">
         <div className="scout-nav-left">
           <a href="/app/scout" className="scout-nav-logo">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 200 200"
-              width="40"
-              height="40"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="scoutLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#34d399" />
-                  <stop offset="50%" stopColor="#10b981" />
-                  <stop offset="100%" stopColor="#059669" />
-                </linearGradient>
-              </defs>
-              <rect width="200" height="200" rx="44" fill="#0b1329" />
-              <path
-                d="M48 148 L48 58 L72 102 L96 58 L96 148"
-                stroke="url(#scoutLogoGrad)"
-                strokeWidth="15"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-              <path
-                d="M112 58 L138 58 C152 58 162 68 162 82 C162 96 152 106 138 106 Z M112 106 L140 106 C154 106 164 116 164 130 C164 144 154 148 140 148 L112 148 Z"
-                stroke="url(#scoutLogoGrad)"
-                strokeWidth="14"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </svg>
+            <img
+              src="/logo.png"
+              alt="Maidan Desk logo"
+              width={40}
+              height={40}
+              className="object-contain"
+            />
           </a>
           <div className="scout-nav-title-group">
             <span className="scout-nav-title">Maidan Desk</span>

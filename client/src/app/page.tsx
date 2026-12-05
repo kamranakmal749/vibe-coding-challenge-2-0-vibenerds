@@ -201,26 +201,13 @@ export default function LoginPage() {
       {/* Top Header */}
       <header className="login-header">
         <div className="login-brand">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 200 200"
-            width="56"
-            height="56"
-            className="login-logo"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="mGradNav" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#34d399" />
-                <stop offset="100%" stopColor="#10b981" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M 0 200 L 0 0 L 100 100 L 200 0 L 200 200 L 150 200 L 150 80 L 100 140 L 50 80 L 50 200 Z"
-              fill="url(#mGradNav)"
-            />
-            <rect x="0" y="96" width="200" height="8" fill="#ffffff" />
-          </svg>
+          <img
+            src="/logo.png"
+            alt="Maidan Desk logo"
+            width={56}
+            height={56}
+            className="login-logo object-contain"
+          />
           <div className="login-brand-text">
             <span className="login-brand-title">
               Maidan <span className="login-brand-accent">Desk</span>
