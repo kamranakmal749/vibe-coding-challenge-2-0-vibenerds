@@ -8847,7 +8847,11 @@ async function createTrialSquad() {
     const date = dateEl.value || getIstTodayKey();
     const name = nameEl ? nameEl.value.trim() : '';
 
-    if (btn) btn.disabled = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.dataset.origText = btn.textContent;
+        btn.textContent = 'Creating...';
+    }
     try {
         await api('/api/trial-squads', {
             method: 'POST',
@@ -8855,11 +8859,14 @@ async function createTrialSquad() {
         });
         if (nameEl) nameEl.value = '';
         showToast('Trial squad created successfully!', 'success');
-        await Promise.all([loadTrialSquadCandidates(), loadCoachTrialSquadsList()]);
+        await loadCoachTrialSquadsList();
     } catch (err) {
         showToast(err.message || 'Could not create trial squad', 'error');
     } finally {
-        if (btn) btn.disabled = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = btn.dataset.origText || 'Create Squad';
+        }
     }
 }
 
